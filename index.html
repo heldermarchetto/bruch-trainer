@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bruch-Trainer – Rechnen mit Brüchen – Sterne sammeln</title>
+<style>
+:root{
+  --bg:#f4f7fb; --card:#fff; --ink:#1f2a3a; --mute:#5d6b7e; --line:#d9e1ec;
+  --mul:#e8743b; --mulL:#fde6d8; --div:#2f80c9; --divL:#dcebf9;
+  --ok:#1f9d55; --okL:#e1f6e9; --bad:#d64545; --badL:#fde4e4; --warn:#b7791f; --warnL:#fdf3d8;
+  --star:#f5b400; --heft:#2e8b57; --blue:#e8f0fb;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.45}
+button{font:inherit;cursor:pointer}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em;line-height:1.15;font-size:.95em}
+.fr>span{padding:0 .18em;text-align:center}
+.fr>span:first-child{border-bottom:2px solid currentColor}
+.fr.big{font-size:1.05em}
+.fr.big>span{padding:3px .35em}
+.fr.big>span:first-child{border-bottom:3.5px solid currentColor}
+.box{display:inline-block;width:1.3em;height:1.2em;border:2px solid #8aa0b8;background:#eef3f9;border-radius:3px;vertical-align:middle}
+.en{color:var(--mute);font-style:italic;font-size:.85em}
+
+/* top bar */
+header{position:sticky;top:0;z-index:20;background:#1f2a3a;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.bar{max-width:1100px;margin:0 auto;padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.brand{font-weight:800;font-size:1.05em;margin-right:6px;white-space:nowrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:0;border-radius:10px;padding:8px 12px;background:#33445c;color:#fff;font-weight:700}
+.tab.on.home{background:#fff;color:#1f2a3a}
+.tab.on.mul{background:var(--mul)}
+.tab.on.div{background:var(--div)}
+.tab.on.res{background:var(--star);color:#1f2a3a}
+.score{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{background:#33445c;border-radius:999px;padding:5px 11px;font-weight:700;white-space:nowrap}
+.pill.total{background:var(--star);color:#1f2a3a;font-size:1.08em}
+.pill.err{background:#5a2f36}
+.pill.m{border:2px solid var(--mul)} .pill.d{border:2px solid var(--div)}
+.pop{animation:pop .5s}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+
+main{max-width:1100px;margin:0 auto;padding:16px 12px 60px}
+h1{font-size:1.6em;margin:.2em 0 .4em}
+h2{font-size:1.3em;margin:.2em 0 .5em}
+h3{margin:.2em 0 .4em}
+.card{background:var(--card);border-radius:16px;padding:16px 18px;box-shadow:0 1px 4px rgba(20,40,80,.08);margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.big-choice{border:0;text-align:left;border-radius:18px;padding:22px;color:#fff;min-height:170px;display:flex;flex-direction:column;gap:8px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.big-choice.mul{background:linear-gradient(135deg,#f08a4b,#d85f25)}
+.big-choice.div{background:linear-gradient(135deg,#4b9be0,#1f66a8)}
+.big-choice .t{font-size:1.6em;font-weight:800}
+.big-choice .s{opacity:.95}
+.prog{height:12px;background:rgba(255,255,255,.35);border-radius:6px;overflow:hidden}
+.prog>i{display:block;height:100%;background:#fff}
+input.txt{font:inherit;padding:8px 10px;border:2px solid var(--line);border-radius:10px;width:100%}
+label.lb{font-weight:700;display:block;margin:6px 0 4px}
+
+/* sub nav */
+.subnav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.sub{border:2px solid var(--line);background:#fff;border-radius:12px;padding:9px 14px;font-weight:700;color:var(--ink)}
+.mulT .sub.on{background:var(--mul);border-color:var(--mul);color:#fff}
+.divT .sub.on{background:var(--div);border-color:var(--div);color:#fff}
+.sub.lock{opacity:.55}
+.topic-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.topic-head h1{margin:0}
+.badge{border-radius:999px;padding:4px 12px;font-weight:800;color:#fff}
+.mulT .badge{background:var(--mul)} .divT .badge{background:var(--div)}
+
+/* explore widgets */
+.widget{display:grid;grid-template-columns:270px 1fr;gap:16px;align-items:start}
+@media (max-width:760px){.widget{grid-template-columns:1fr}}
+.sl{margin-bottom:10px}
+.sl .row{display:flex;justify-content:space-between;font-weight:700}
+.sl input[type=range]{width:100%;height:34px}
+.viz{background:#fbfcfe;border:1px solid var(--line);border-radius:12px;padding:8px;overflow-x:auto}
+.viz svg{display:block;max-width:100%;height:auto;margin:0 auto}
+.eq{font-size:1.25em;font-weight:700;text-align:center;margin:8px 0 2px}
+.explain{color:var(--mute);text-align:center;font-size:.95em}
+.chal{margin-top:10px;border:2px dashed #c9d5e4;border-radius:12px;padding:8px 10px;font-size:.95em}
+.chal div{margin:4px 0}
+.chal .done{color:var(--ok);font-weight:700}
+.flipcard{display:inline-flex;align-items:center;gap:10px;font-size:1.6em;font-weight:700}
+.flipbox{display:inline-block;border:2px solid var(--div);border-radius:12px;padding:6px 14px;background:var(--divL);transition:transform .5s}
+.flipbox.spin{transform:rotateY(180deg)}
+
+/* heft */
+.merk{background:var(--blue);border:3px solid #3b6fb6;border-radius:12px;padding:12px 16px;margin:12px 0;font-size:1.05em}
+.merk b{color:#1d4f91}
+.merk .ex{font-size:1.15em;margin-top:6px}
+.heft{background:#e5f4ea;border:2px solid var(--heft);border-radius:14px;padding:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.heft .ic{font-size:2.2em}
+.heftcheck{display:flex;gap:10px;align-items:center;font-weight:800;font-size:1.05em;background:#fff;border-radius:12px;padding:10px 14px;border:2px solid var(--heft);cursor:pointer}
+.heftcheck input{width:26px;height:26px}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:800;color:#fff;background:#3b4b63}
+.btn.go{background:var(--ok)}
+.btn.mulb{background:var(--mul)} .btn.divb{background:var(--div)}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* levels */
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.lvl{border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:4px}
+.lvl .n{font-size:.85em;font-weight:800;color:var(--mute)}
+.lvl .t{font-weight:800;font-size:1.05em}
+.lvl .st{font-size:1.05em}
+.lvl.lock{opacity:.5;cursor:not-allowed}
+.lvl.cur{border-color:#7a8ba3}
+.mulT .lvl.done{border-color:var(--mul);background:#fff8f3}
+.divT .lvl.done{border-color:var(--div);background:#f5f9fe}
+.diff{letter-spacing:2px;color:#9aa8b9}
+.diff b{color:#c0392b}
+
+.q{border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;background:#fff}
+.q.ok{border-color:var(--ok);background:#f6fcf8}
+.q.fail{border-color:var(--bad);background:#fff8f8}
+.q .qh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.q .qn{font-weight:800;color:var(--mute)}
+.q .task{font-size:1.25em;line-height:1.8}
+.q .task.text{font-size:1.05em;line-height:1.6}
+.ans{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.fin{display:inline-flex;flex-direction:column;align-items:center;gap:3px}
+.fin input{width:78px;text-align:center;font-size:1.15em;padding:5px;border:2px solid #9fb1c7;border-radius:8px}
+.fin .ln{width:88px;height:3px;background:var(--ink);border-radius:2px}
+.int input{width:96px;text-align:center;font-size:1.15em;padding:7px;border:2px solid #9fb1c7;border-radius:8px}
+.sign{width:46px;height:46px;border-radius:10px;border:2px solid #9fb1c7;background:#fff;font-size:1.4em;font-weight:800}
+.sign.neg{background:#ffe9e9;border-color:var(--bad);color:var(--bad)}
+.unit{font-weight:700;font-size:1.1em}
+.fb{margin-top:8px;border-radius:10px;padding:8px 12px;font-weight:600}
+.fb.ok{background:var(--okL);color:#14653a}
+.fb.bad{background:var(--badL);color:#9b2323}
+.fb.warn{background:var(--warnL);color:#7a5210}
+.sol{margin-top:8px;background:#f3f6fa;border-radius:10px;padding:8px 12px;line-height:2.1}
+.sol .h{font-weight:800;color:var(--mute);font-size:.9em}
+.stars{color:var(--star);letter-spacing:1px;white-space:nowrap}
+.stars .off{color:#d4dbe5}
+.vocab{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92em;color:var(--mute)}
+.vocab b{color:var(--ink)}
+.lvlbanner{border-radius:14px;padding:14px;background:var(--okL);border:2px solid var(--ok);display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+
+/* result */
+#resultCard{background:#fff;border-radius:16px;padding:20px;border:3px solid var(--star);max-width:760px}
+#resultCard table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:.95em}
+#resultCard th,#resultCard td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+#resultCard td.c,#resultCard th.c{text-align:center}
+.rhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.bigstar{font-size:2.2em;font-weight:900;color:#1f2a3a}
+.modal{position:fixed;inset:0;background:rgba(10,20,35,.7);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal .in{background:#fff;border-radius:16px;padding:16px;max-width:820px;width:100%;max-height:92vh;overflow:auto}
+.modal img{width:100%;border:1px solid var(--line);border-radius:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2a3a;color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.small{font-size:.88em;color:var(--mute)}
+:root{--add:#2a9d8f;--addL:#d8f1ee}
+.addT .sub.on{background:var(--add);border-color:var(--add);color:#fff}
+.addT .badge{background:var(--add)}
+.addT .lvl.done{border-color:var(--add);background:#f3fbfa}
+.tab.on.add{background:var(--add)}
+.btn.addb{background:var(--add)}
+.big-choice.add{background:linear-gradient(135deg,#3bb3a4,#1f7a70)}
+.pill.kv{background:#5b4a1f}
+.opbtns{display:flex;gap:6px;margin-bottom:10px}
+.opbtns button{flex:1;border:2px solid var(--line);background:#fff;border-radius:10px;padding:6px;font-size:1.3em;font-weight:800}
+.opbtns button.on{background:var(--add);border-color:var(--add);color:#fff}
+.whole input{width:64px;text-align:center;font-size:1.3em;padding:12px 5px;border:2px solid #9fb1c7;border-radius:8px}
+.whole{display:inline-flex;flex-direction:column;align-items:center}
+.whole small{font-size:.7em;color:var(--mute)}
+.fin small{font-size:.7em;color:var(--mute)}
+.merk.extra{background:#f2faf8;border-color:var(--add)}
+.merk.extra b{color:#1f7a70}
+.status-ok{color:var(--ok);font-weight:800}.status-bad{color:var(--bad);font-weight:800}
+.wrongex{color:var(--bad);text-decoration:line-through;font-weight:700}
+.kvnote{background:#fff4d6;border:2px solid #e0b44a;border-radius:12px;padding:10px 14px;font-weight:600}
+/* drei Themen */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+@media (max-width:900px){.grid3{grid-template-columns:1fr}}
+.note-ok{background:#e9f7ef;border:2px solid var(--ok);border-radius:12px;padding:10px 14px;margin-top:6px}
+.small-btn{padding:4px 10px;font-size:.85em}
+details summary{cursor:pointer;margin-top:8px}
+/* online speichern */
+.cstat{font-size:.85em;font-weight:700;padding:5px 10px;border-radius:999px;background:#33445c;color:#e2e8f0;white-space:nowrap}
+.cstat:empty{display:none}
+.cstat.ok{color:#86efac}.cstat.busy,.cstat.foto{color:#fde68a}.cstat.off{color:#fca5a5}
+.cstat.big{font-size:1em;background:#1f2a3a}
+.fs-ov{position:fixed;inset:0;background:rgba(15,23,42,.75);display:flex;align-items:flex-start;justify-content:center;z-index:400;padding:40px 16px;overflow:auto}
+.fs-box{background:#fff;border-radius:20px;padding:22px 24px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.fs-box h2{margin:.1em 0 .3em;font-size:1.6em}
+.fs-sub{font-size:.88em;color:var(--mute);font-weight:400}
+.fs-box label{display:block;font-weight:700;margin:12px 0 4px}
+.fs-box input{font:inherit;font-size:1.3em;width:100%;border:2px solid #cbd5e1;border-radius:12px;padding:10px 12px}
+.fs-box input:focus{outline:none;border-color:var(--div)}
+.fs-box .go{margin-top:16px;width:100%;font-size:1.2em;padding:12px;border-radius:12px;border:0;background:var(--ok);color:#fff;font-weight:800}
+.fs-box .go:disabled{opacity:.5}
+.fs-msg{margin-top:12px;font-weight:600;border-radius:10px;padding:8px 10px;display:none}
+.fs-msg.bad{display:block;background:var(--badL);color:#9b2323}
+.fs-msg.info{display:block;background:#eef2ff;color:#3730a3}
+</style>
+</head>
+<body>
+<header><div class="bar" id="bar"></div></header>
+<main id="main"></main>
+<div id="modalRoot"></div>
+<script>
+/* =========================================================
+   Bruch-Trainer: Addieren, Subtrahieren, Multiplizieren, Dividieren
+   (zusammengeführt aus zwei Trainern; mit Anmeldung und Online-Speichern)
+   ========================================================= */
+/* ================= ☁️ Online speichern (Google Sheets + Drive) – Version 2 =================
+   Gleicher Baustein für alle Übungsseiten. Die Seite liefert:
+     app, titel, getState(), setState(st|null), getSummary(), onLogin(info), hasProgress()
+     optional: photos() → [{key, ph}]  (ph = {src, w, h, t, fid}),  onPhotos()
+   Server-Adresse: Link-Parameter ?s=<ID>  (oder STANDARD_ID unten eintragen).
+   Ohne Server-ID arbeitet die Seite wie früher nur auf dem Gerät.                           */
+const Cloud=(function(){
+  const STANDARD_ID='';           // optional: ID aus der Web-App-URL …/macros/s/<ID>/exec
+  const LOGIN_KEY='fs-login';
+  const TXT={ok:'☁️ Gespeichert',busy:'⏳ Speichert …',foto:'⏳ Foto wird hochgeladen …',off:'⚠️ Offline – wird später gespeichert',lokal:'💾 Nur auf diesem Gerät'};
+  const ERR={login:'Benutzername oder PIN ist falsch. Versuche es noch einmal.',
+    gesperrt:'Zu viele falsche Versuche. Warte 10 Minuten oder frag deine Lehrerin / deinen Lehrer.',
+    klasse:'Diese Seite ist für deine Klasse nicht freigeschaltet. Frag deine Lehrerin / deinen Lehrer.',
+    netz:'Keine Verbindung zum Internet. Prüfe das WLAN und versuche es noch einmal.',
+    server:'Der Server antwortet nicht richtig. Versuche es gleich noch einmal.'};
+  let C=null,login=null,server='',dirty=false,timer=null,sending=null,lastSent='',lastSendAt=0,suppress=false,status='',photoRun=null,photoFail=0;
+  const qs=new URLSearchParams(location.search);
+  const idOk=s=>/^[A-Za-z0-9_-]{20,}$/.test(s||'');
+  const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}};
+  const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+  const metaKey=()=>'fs-meta-'+C.app;
+  const meta=()=>lsGet(metaKey())||{};
+  const pageLink=()=>location.origin+location.pathname;
+  const photoList=()=>C.photos?C.photos().filter(p=>p.ph):[];
+  const photosPending=()=>photoList().some(p=>p.ph.src&&!p.ph.fid);
+
+  function setStatus(k){status=k;['cloudStatus','cloudStatus2'].forEach(id=>{const e=document.getElementById(id);if(e){e.textContent=TXT[k]||'';e.className='cstat'+(id==='cloudStatus2'?' big ':' ')+k;}});}
+  function idle(){setStatus(dirty?'busy':photosPending()?(status==='off'?'off':'foto'):'ok');}
+  async function call(s,body,keep){
+    const txt=JSON.stringify(body);
+    const r=await fetch('https://script.google.com/macros/s/'+s+'/exec',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:txt,keepalive:!!keep&&txt.length<60000,redirect:'follow'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return r.json();
+  }
+  const base=()=>({u:login.u,p:login.p,app:C.app,titel:C.titel,link:pageLink()});
+
+  /* ---- Anmelde-Fenster ---- */
+  function showLogin(s,u,msg){
+    let ov=document.getElementById('fsLogin');if(ov)ov.remove();
+    ov=document.createElement('div');ov.id='fsLogin';ov.className='fs-ov';
+    ov.innerHTML=`<form class="fs-box" autocomplete="on"><h2>👋 Anmelden</h2>
+      <div class="fs-sub">${C.titel}</div>
+      <label for="fsU">Benutzername <span class="fs-sub">(user name)</span></label>
+      <input id="fsU" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="z. B. 6a-07">
+      <label for="fsP">PIN <span class="fs-sub">(secret number)</span></label>
+      <input id="fsP" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••">
+      <button class="go" type="submit">Los geht's ▶</button><div class="fs-msg" id="fsMsg"></div></form>`;
+    document.body.appendChild(ov);
+    const uI=ov.querySelector('#fsU'),pI=ov.querySelector('#fsP'),m=ov.querySelector('#fsMsg'),b=ov.querySelector('.go');
+    const say=(cls,t)=>{m.className='fs-msg '+cls;m.textContent=t;};
+    if(u)uI.value=u;if(msg)say('bad',msg);
+    setTimeout(()=>(u?pI:uI).focus(),50);
+    ov.querySelector('form').onsubmit=async e=>{e.preventDefault();
+      const cu=uI.value.trim().toLowerCase(),cp=pI.value.trim();
+      if(!cu||!cp){say('bad','Bitte Benutzername und PIN eingeben.');return;}
+      b.disabled=true;say('info','⏳ Einen Moment …');
+      try{const r=await call(s,{action:'login',u:cu,p:cp,app:C.app,titel:C.titel,link:pageLink()});
+        if(!r.ok){say('bad',ERR[r.err]||ERR.server);b.disabled=false;pI.value='';pI.focus();return;}
+        login={u:cu,p:cp,s,name:r.name||'',voll:r.voll||r.name||'',klasse:r.klasse||''};lsSet(LOGIN_KEY,login);
+        ov.remove();applyServer(r.data);C.onLogin(login);
+      }catch(err){say('bad',ERR.netz);b.disabled=false;}
+    };
+  }
+
+  /* ---- Abgleich Gerät ↔ Server: der neuere Stand gewinnt ---- */
+  function applyServer(d){
+    const m=meta();
+    let localT=m.t||0;
+    if(m.owner&&m.owner!==login.u){suppress=true;C.setState(null);suppress=false;localT=0;}  // Stand eines anderen Kindes vom Gerät entfernen
+    const serverT=(d&&d.state)?(d.t||0):-1;
+    if(serverT>localT||(serverT>=0&&serverT===localT&&!hasLocal())){
+      suppress=true;C.setState(d.state);suppress=false;
+      lsSet(metaKey(),{owner:login.u,t:serverT});lastSent=JSON.stringify(C.getState());dirty=false;
+    }else if(serverT>=0&&serverT===localT){
+      lsSet(metaKey(),{owner:login.u,t:localT});lastSent=JSON.stringify(C.getState());dirty=false;   // schon gleich
+    }else{
+      lsSet(metaKey(),{owner:login.u,t:localT});
+      if(localT>0||(!m.owner&&hasLocal())){dirty=true;send();}
+    }
+    idle();syncPhotos();
+  }
+  const hasLocal=()=>C.hasProgress?!!C.hasProgress():true;
+
+  function changed(){
+    if(suppress||!login)return;
+    syncPhotos();
+    const js=JSON.stringify(C.getState());if(js===lastSent)return;
+    lsSet(metaKey(),{owner:login.u,t:Date.now()});dirty=true;
+    if(status!=='off')setStatus('busy');schedule();
+  }
+  function schedule(){if(timer)return;const wait=Math.max(3000,8000-(Date.now()-lastSendAt));timer=setTimeout(()=>{timer=null;send();},wait);}
+  function send(keep){
+    if(!login||!dirty)return Promise.resolve(true);
+    if(sending)return sending;
+    const st=C.getState(),js=JSON.stringify(st);
+    if(js===lastSent){dirty=false;idle();return Promise.resolve(true);}
+    setStatus('busy');
+    sending=call(login.s,Object.assign(base(),{action:'save',t:meta().t||Date.now(),state:st,sum:C.getSummary()}),keep)
+      .then(r=>{if(r.ok){lastSent=js;dirty=JSON.stringify(C.getState())!==js;idle();return !dirty;}
+        if(r.err==='login'||r.err==='klasse'||r.err==='gesperrt'){forceLogout(ERR[r.err]);return false;}
+        setStatus('off');return false;})
+      .catch(()=>{setStatus('off');return false;})
+      .finally(()=>{sending=null;lastSendAt=Date.now();if(dirty&&login)schedule();});
+    return sending;
+  }
+
+  /* ---- Fotos: hochladen (Google Drive) und auf neuem Gerät wieder holen ---- */
+  function syncPhotos(){
+    if(!login||!C.photos||photoRun)return photoRun||Promise.resolve();
+    photoRun=(async()=>{
+      for(let loop=0;loop<20;loop++){
+        const up=photoList().find(p=>p.ph.src&&!p.ph.fid);
+        const down=photoList().find(p=>p.ph.fid&&!p.ph.src&&!p.ph.missing);
+        const job=up||down;if(!job||!login)break;
+        const ph=job.ph,src=ph.src;
+        if(up)setStatus('foto');
+        try{
+          const r=await call(login.s,Object.assign(base(),up?{action:'photo',key:job.key,data:src,sum:C.getSummary()}:{action:'photoGet',id:ph.fid}));
+          if(!r.ok){
+            if(r.err==='login'||r.err==='klasse'||r.err==='gesperrt'){forceLogout(ERR[r.err]);break;}
+            if(down)ph.missing=true;   // Foto nicht mehr auf dem Server
+            else{photoFail++;setStatus('off');break;}
+          }else if(up){if(ph.src===src){ph.fid=r.id;photoFail=0;}}
+          else ph.src=r.data;
+          C.onPhotos&&C.onPhotos();
+          if(up)changed();
+        }catch(e){photoFail++;setStatus('off');break;}
+      }
+    })().finally(()=>{photoRun=null;if(status!=='off')idle();});
+    return photoRun;
+  }
+
+  function flush(){if(dirty&&login){clearTimeout(timer);timer=null;send(true);}}
+  function forceLogout(msg){const s=login.s,u=login.u;login=null;lsSet(LOGIN_KEY,null);setStatus('');showLogin(s,u,msg);}
+
+  return {
+    init(opts){C=opts;
+      window.addEventListener('online',()=>{if(dirty)send();syncPhotos();});
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush();});
+      window.addEventListener('pagehide',flush);
+      setInterval(()=>{if(dirty&&!sending)send();if(photosPending())syncPhotos();},30000);
+      const sP=qs.get('s'),uP=(qs.get('u')||'').trim().toLowerCase();
+      login=lsGet(LOGIN_KEY);
+      const s=idOk(sP)?sP:(login&&idOk(login.s)?login.s:(idOk(STANDARD_ID)?STANDARD_ID:''));
+      if(!s){login=null;setStatus('lokal');return;}
+      server=s;
+      if(login&&(login.s!==s||(uP&&uP!==login.u))){login=null;lsSet(LOGIN_KEY,null);}
+      if(!login){showLogin(s,uP);return;}
+      C.onLogin(login);setStatus('busy');
+      call(s,Object.assign(base(),{action:'load'}))
+        .then(r=>{if(r.ok)applyServer(r.data);else if(r.err==='login'||r.err==='klasse'||r.err==='gesperrt')forceLogout(ERR[r.err]);else setStatus('off');})
+        .catch(()=>{setStatus('off');});
+    },
+    changed,
+    paint:()=>setStatus(status),
+    async now(){if(!login)return false;if(dirty||lastSent==='')dirty=true;await send();await syncPhotos();return !dirty&&!photosPending();},
+    active:()=>!!login,
+    configured:()=>!!server,
+    user:()=>login,
+    /* Abmelden. Liefert false, wenn noch nicht alles gespeichert ist (dann force=true zum Erzwingen). */
+    async logout(force){
+      if(!login)return true;
+      if(dirty||photosPending()){await send();await syncPhotos();if((dirty||photosPending())&&!force)return false;}
+      const s=login.s;login=null;lsSet(LOGIN_KEY,null);lsSet(metaKey(),null);lastSent='';dirty=false;setStatus('');
+      suppress=true;C.setState(null);suppress=false;showLogin(s,'');return true;
+    }
+  };
+})();
+
+/* ========== Hilfsfunktionen ========== */
+const G=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
+const R=(n,d)=>{if(d<0){n=-n;d=-d}const g=G(n,d)||1;return [n/g,d/g]};
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const coprime=(b,max)=>{let a,t=0;do{a=ri(1,max);t++}while(G(a,b)!==1&&t<200);return G(a,b)===1?a:1};
+const properFrac=(minD,maxD)=>{const b=ri(minD,maxD);return [coprime(b,b-1),b]};
+const MINUS='−';
+// fraction from strings
+const Fs=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+// signed fraction (reduced or not) display; integer if d==1
+function F(n,d){ if(Array.isArray(n)){d=n[1];n=n[0]}
+  if(d<0){n=-n;d=-d}
+  const s=n<0?MINUS:''; if(d===1) return s+Math.abs(n);
+  return s+Fs(Math.abs(n),d)}
+const Fp=(n,d)=>{if(Array.isArray(n)){d=n[1];n=n[0]}return (n<0||d<0)?`(${F(n,d)})`:F(n,d)};
+// mixed number display: sign s (+1/-1), whole w, frac a/b
+const toImp=(s,w,a,b)=>[s*(w*b+a),b];
+const BOX='<span class="box"></span>';
+const sgnTxt=v=>v<0?'−':'+';
+const NUMW=['','ein','zwei','drei','vier','fünf','sechs','sieben','acht','neun'];
+const DENW={2:'Halbe',3:'Drittel',4:'Viertel',5:'Fünftel',6:'Sechstel',7:'Siebtel',8:'Achtel',9:'Neuntel',10:'Zehntel'};
+const ONEW={2:'die Hälfte',3:'ein Drittel',4:'ein Viertel',5:'ein Fünftel',6:'ein Sechstel'};
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+
+/* Solution builders (return array of lines) */
+function mulLines(x,y){ // x,y = [n,d] signed; integers have d=1
+  const s=Math.sign(x[0])*Math.sign(y[0]);
+  const ax=[Math.abs(x[0]),x[1]], ay=[Math.abs(y[0]),y[1]];
+  const lines=[];
+  const neg=x[0]<0||y[0]<0;
+  if(neg) lines.push(`Vorzeichen: (${sgnTxt(x[0])}) · (${sgnTxt(y[0])}) → <b>${s<0?'minus':'plus'}</b>`);
+  const pre=s<0?MINUS:'';
+  const dens=[ax[1],ay[1]].filter(v=>v!==1);
+  const num=`${ax[0]} · ${ay[0]}`, den=dens.length?dens.join(' · '):'1';
+  const rn=ax[0]*ay[0], rd=ax[1]*ay[1];
+  let l=dens.length?`${F(x)} · ${Fp(y)} = ${pre}${Fs(num,den)} = ${pre}${rd===1?rn:Fs(rn,rd)}`:`${F(x)} · ${Fp(y)} = <b>${pre}${rn}</b>`;
+  const red=R(s*rn,rd), g=G(rn,rd);
+  if(g>1 && rd!==1) l+=` = <b>${F(red)}</b> <span class="small">(gekürzt mit ${g})</span>`;
+  lines.push(l);
+  return lines;
+}
+function divLines(x,y){ // x : y via Kehrbruch
+  const rec=[Math.sign(y[0])*y[1],Math.abs(y[0])];
+  const lines=[`${F(x)} : ${Fp(y)} = ${F(x)} · ${Fp(rec)} <span class="small">(mal Kehrbruch)</span>`];
+  return lines.concat(mulLines(x,rec));
+}
+function divNatLines(x,n){ // a/b : n -> a/(b·n)
+  const a=x[0],b=x[1]; const s=Math.sign(a)*Math.sign(n);
+  const lines=[];
+  if(a<0||n<0) lines.push(`Vorzeichen: (${sgnTxt(a)}) : (${sgnTxt(n)}) → <b>${s<0?'minus':'plus'}</b>`);
+  const pre=s<0?MINUS:'';
+  const A=Math.abs(a),N=Math.abs(n);
+  let l=`${F(x)} : ${n<0?'('+F(n,1)+')':N} = ${pre}${Fs(A,b+' · '+N)} = ${pre}${Fs(A,b*N)}`;
+  const g=G(A,b*N); if(g>1) l+=` = <b>${F(R(s*A,b*N))}</b> <span class="small">(gekürzt mit ${g})</span>`;
+  lines.push(l);
+  if(A%N===0) lines.push(`<span class="small">Oder kürzer: Zähler durch ${N} teilen: ${pre}${Fs(A+' : '+N,b)} = ${F(R(s*A/N,b))}</span>`);
+  return lines;
+}
+const addU=(L,u)=>L.map((l,i)=>i===L.length-1?l+' '+u:l);
+function mk(o){ // question defaults
+  return Object.assign({type:'frac',unit:'',text:false,wrong:[],hint:'',sol:[]},o);
+}
+const LCM=(a,b)=>a/G(a,b)*b;
+const MX=(s,w,a,b)=>a===0?`${s<0?MINUS:''}${w}`:(w===0?`${s<0?MINUS:''}${Fs(a,b)}`:`${s<0?MINUS:''}${w}${Fs(a,b)}`);
+// [n,d] -> mixed display if improper
+function mixOf(v){const [n,d]=R(v[0],v[1]);if(d===1||Math.abs(n)<d) return F(n,d);const w=Math.floor(Math.abs(n)/d),r=Math.abs(n)%d;return MX(Math.sign(n),w,r,d)}
+const fN=v=>v<0?MINUS+Math.abs(v):''+v;               // signed number text
+const fNp=v=>v<0?'('+MINUS+Math.abs(v)+')':''+v;       // parenthesised if negative
+const sgnF=(n,d)=>(n<0?MINUS:'')+(d===1?Math.abs(n):Fs(Math.abs(n),d)); // unreduced signed fraction
+const OP=o=>o==='+'?'+':MINUS;
+/* ---------- solution builder: x op y (x,y signed [n,d]) ---------- */
+function addLines(x,op,y,noFirst){
+  const N=LCM(x[1],y[1]),k1=N/x[1],k2=N/y[1],A=x[0]*k1,C=y[0]*k2;
+  const raw=op==='+'?A+C:A-C; const lines=[];
+  let l=noFirst?'':`${F(x)} ${OP(op)} ${Fp(y)}`;
+  const ext=(v,k)=>k===1?F(v):(v[0]<0?MINUS:'')+Fs(`${Math.abs(v[0])} · ${k}`,v[1]===1?`${k}`:`${v[1]} · ${k}`);
+  if(x[1]!==y[1]){
+    lines.push(`Gemeinsamer Nenner (Hauptnenner): <b>${N}</b>`);
+    l+=` = ${ext(x,k1)} ${OP(op)} ${y[0]<0&&k2!==1?'('+ext(y,k2)+')':(y[0]<0?Fp(y):ext(y,k2))} = ${F(A,N)} ${OP(op)} ${Fp(C,N)}`;
+  }
+  l+=` = ${Fs(`${fN(A)} ${OP(op)} ${fNp(C)}`,N)} = ${raw===0?'<b>0</b>':sgnF(raw,N)}`;
+  const red=R(raw,N),g=G(raw,N);
+  if(g>1&&raw!==0) l+=` = <b>${F(red)}</b> <span class="small">✂️ gekürzt mit ${g}</span>`;
+  if(Math.abs(red[0])>red[1]&&red[1]>1) l+=` = ${mixOf(red)}`;
+  lines.push((noFirst?'= ':'')+l.replace(/^ = /,''));
+  return lines;
+}
+// positive mixed numbers, method "Ganze und Brüche getrennt"
+function mixedALines(m1,op,m2){ // m = {w,a,b}
+  const lines=[];const f1=[m1.a,m1.b],f2=[m2.a,m2.b];
+  if(op==='+'){
+    const W=m1.w+m2.w; const N=LCM(m1.b,m2.b); const A=m1.a*N/m1.b+m2.a*N/m2.b;
+    lines.push(`<b>Weg 1:</b> Ganze + Ganze: ${m1.w} + ${m2.w} = ${W}`);
+    if(m1.a||m2.a){ lines.push(`Brüche + Brüche: ${F(f1)} + ${F(f2)} = ${N!==m1.b||N!==m2.b?F(m1.a*N/m1.b,N)+' + '+F(m2.a*N/m2.b,N)+' = ':''}${sgnF(A,N)}`);
+      if(A>=N){const r=R(A-N,N); lines.push(`Übertrag! ${Fs(A,N)} = 1${A-N?Fs(A-N,N):''} → ${W} + 1${A-N?Fs(A-N,N):''}`); } }
+  } else {
+    const N=LCM(m1.b,m2.b); let A=m1.a*N/m1.b, C=m2.a*N/m2.b, w=m1.w;
+    lines.push(`<b>Weg 1:</b> Ganze und Brüche getrennt`);
+    if(N!==m1.b||N!==m2.b) lines.push(`Gemeinsamer Nenner ${N}: ${MX(1,w,A,N)} ${MINUS} ${MX(1,m2.w,C,N)}`);
+    if(A<C){ lines.push(`${F(A,N)} ist kleiner als ${F(C,N)} → <b>Entbündeln:</b> ${MX(1,w,A,N)} = ${MX(1,w-1,A+N,N)}`); w-=1; A+=N; }
+    lines.push(`Ganze: ${w} ${MINUS} ${m2.w} = ${w-m2.w}`);
+    if(A||C) lines.push(`Brüche: ${sgnF(A,N)} ${MINUS} ${sgnF(C,N)} = ${sgnF(A-C,N)}`);
+  }
+  return lines;
+}
+const convLine=(L1,x,L2,y)=>`<b>Weg 2 – erst umwandeln:</b> ${L1}${L1!==F(x)?' = '+F(x):''}; &nbsp; ${L2}${L2!==F(y)?' = '+F(y):''}`;
+const valOf=(x,op,y)=>R(op==='+'?x[0]*y[1]+y[0]*x[1]:x[0]*y[1]-y[0]*x[1],x[1]*y[1]);
+function wrongsAdd(x,op,y){
+  const N=LCM(x[1],y[1]); const w=[];
+  w.push({v:[op==='+'?x[0]+y[0]:x[0]-y[0],x[1]+y[1]],h:'Die Nenner werden <b>nicht</b> addiert! Erst einen gemeinsamen Nenner finden, dann nur die Zähler rechnen.'});
+  if(x[1]!==y[1]) w.push({v:[op==='+'?x[0]+y[0]:x[0]-y[0],N],h:`Gemeinsamer Nenner ${N} ist richtig – aber du musst auch die <b>Zähler erweitern</b>!`});
+  w.push({v:valOf(x,op==='+'?'−':'+',y),h:op==='+'?'Hier ist <b>plus</b>, nicht minus!':'Hier ist <b>minus</b>, nicht plus!'});
+  if(x[1]!==y[1]) w.push({v:[op==='+'?x[0]+y[0]:x[0]-y[0],x[1]*y[1]],h:'Beim Erweitern auch die Zähler mit der gleichen Zahl multiplizieren!'});
+  return w;
+}
+const PAIRS_MULT=[[2,4],[2,6],[3,6],[2,8],[4,8],[3,9],[5,10],[4,12],[3,12],[6,12],[2,10]];
+const PAIRS_LCM=[[2,3],[3,4],[4,6],[2,5],[3,5],[4,5],[6,8],[6,9],[4,10],[6,10],[8,12],[2,7],[3,8],[5,6],[9,12],[10,15]];
+const sw=(x,y)=>Math.random()<.5?[x,y]:[y,x];
+/* =========================================================
+   LEVELS
+   ========================================================= */
+const ADD=[
+{name:'Gleicher Nenner',desc:'Die Nenner sind gleich: nur die Zähler rechnen. Der Nenner bleibt!',diff:1,gen(i){
+  const op=i<3?'+':'−'; let a,c,b;
+  do{b=ri(3,12);a=ri(1,b-1);c=ri(1,b-1)}while(op==='+'?(G(a+c,b)!==1||(i<2&&a+c>b)):(a<=c||G(a-c,b)!==1));
+  const x=[a,b],y=[c,b];
+  return mk({q:`${F(x)} ${OP(op)} ${F(y)}`,ans:valOf(x,op,y),wrong:wrongsAdd(x,op,y),hint:'Gleicher Nenner: nur die Zähler addieren/subtrahieren. Der Nenner bleibt gleich.',sol:addLines(x,op,y)});
+}},
+{name:'Gleicher Nenner – Ergebnis kürzen ✂️',desc:'Rechne, dann kürze vollständig!',diff:1,gen(i){
+  const op=i%2===0?'+':'−'; let a,c,b;
+  do{b=pick([4,6,8,9,10,12,14,15,16,18,20]);a=ri(1,b-1);c=ri(1,b-1)}
+  while(op==='+'?(i===4?a+c!==b:(G(a+c,b)===1||a+c===b)):(a<=c||G(a-c,b)===1));
+  const x=[a,b],y=[c,b];
+  return mk({q:`${F(x)} ${OP(op)} ${F(y)}`,ans:valOf(x,op,y),wrong:wrongsAdd(x,op,y),hint:'Rechne die Zähler. Dann: Zähler und Nenner durch die gleiche Zahl teilen (kürzen).',sol:addLines(x,op,y)});
+}},
+{name:'Verschiedene Nenner – ein Nenner passt',desc:'Ein Nenner ist ein Vielfaches vom anderen. Erweitere nur einen Bruch.',diff:2,gen(i){
+  const op=i<3?'+':'−'; let x,y;
+  do{const [b,d]=pick(PAIRS_MULT); [x,y]=sw(properFrac(b,b),properFrac(d,d)); if(op==='−'&&x[0]*y[1]<y[0]*x[1]) [x,y]=[y,x];}
+  while(op==='−'&&x[0]*y[1]===y[0]*x[1]);
+  const N=LCM(x[1],y[1]);
+  return mk({q:`${F(x)} ${OP(op)} ${F(y)}`,ans:valOf(x,op,y),wrong:wrongsAdd(x,op,y),hint:`Gemeinsamer Nenner: ${N}. Erweitere den anderen Bruch auf ${N}.`,sol:addLines(x,op,y)});
+}},
+{name:'Verschiedene Nenner – Hauptnenner suchen',desc:'Finde den kleinsten gemeinsamen Nenner (Hauptnenner). Erweitere beide Brüche.',diff:2,gen(i){
+  const op=i<3?'+':'−'; let x,y;
+  do{const [b,d]=pick(PAIRS_LCM); [x,y]=sw(properFrac(b,b),properFrac(d,d)); if(op==='−'&&x[0]*y[1]<y[0]*x[1]) [x,y]=[y,x];}
+  while(op==='−'&&x[0]*y[1]===y[0]*x[1]);
+  const N=LCM(x[1],y[1]);
+  return mk({q:`${F(x)} ${OP(op)} ${F(y)}`,ans:valOf(x,op,y),wrong:wrongsAdd(x,op,y),hint:`Suche eine Zahl, die durch ${x[1]} und ${y[1]} teilbar ist: ${N}.`,sol:addLines(x,op,y)});
+}},
+{name:'Erst rechnen, dann kürzen ✂️',desc:'Verschiedene Nenner – und das Ergebnis kann man immer kürzen!',diff:2,gen(i){
+  const op=i%2===0?'+':'−'; let x,y,t=0,raw,N;
+  do{const [b,d]=pick(PAIRS_LCM.concat(PAIRS_MULT)); [x,y]=sw(properFrac(b,b),properFrac(d,d));
+     if(op==='−'&&x[0]*y[1]<y[0]*x[1]) [x,y]=[y,x];
+     N=LCM(x[1],y[1]); raw=op==='+'?x[0]*N/x[1]+y[0]*N/y[1]:x[0]*N/x[1]-y[0]*N/y[1]; t++}
+  while((raw===0||G(raw,N)===1)&&t<500);
+  return mk({q:`${F(x)} ${OP(op)} ${F(y)}`,ans:valOf(x,op,y),wrong:wrongsAdd(x,op,y),hint:`Hauptnenner ${N}. Am Ende kürzen!`,sol:addLines(x,op,y)});
+}},
+{name:'Gemischte Zahlen – gleicher Nenner',desc:'Ganze + Ganze, Brüche + Brüche. Oder vorher in Brüche umwandeln.',diff:2,mixed:true,gen(i){
+  const op=i<3?'+':'−'; let b,w1,w2,a,c;
+  do{b=ri(3,9);w1=ri(1,5);w2=i===4?0:ri(1,4);a=coprime(b,b-1);c=coprime(b,b-1)}
+  while(op==='+'?a+c>=b:(a<=c||w1<w2));
+  const m1={w:w1,a,b},m2={w:w2,a:c,b};const x=toImp(1,w1,a,b),y=toImp(1,w2,c,b);
+  const L1=MX(1,w1,a,b),L2=MX(1,w2,c,b);
+  return mk({q:`${L1} ${OP(op)} ${L2}`,ans:valOf(x,op,y),wrong:[{v:R((op==='+'?w1+w2:w1-w2),1),h:'Du hast die Brüche vergessen!'}].concat(wrongsAdd(x,op,y)),
+    hint:`Ganze: ${w1} ${OP(op)} ${w2}. Brüche: ${F(a,b)} ${OP(op)} ${F(c,b)}.`,
+    sol:mixedALines(m1,op,m2).concat([`= <b>${mixOf(valOf(x,op,y))}</b>`,convLine(L1,x,L2,y)],addLines(x,op,y))});
+}},
+{name:'Gemischte Zahlen – Übertrag und Entbündeln',desc:'Achtung: Mehr als ein Ganzes? → Übertrag. Bruch zu klein? → ein Ganzes entbündeln.',diff:3,mixed:true,gen(i){
+  const pr=[[2,4],[3,6],[2,3],[4,8],[3,4],[5,10],[2,6],[4,4],[3,3],[5,5],[6,6]];
+  if(i===4){ const w=ri(2,6); const [c,d]=properFrac(3,9); const x=[w,1],y=[c,d];
+    return mk({q:`${w} ${MINUS} ${F(y)}`,ans:valOf(x,'−',y),wrong:[{v:[w-c,d],h:`Erst ein Ganzes entbündeln: ${w} = ${MX(1,w-1,d,d)}.`}].concat(wrongsAdd(x,'−',y)),
+      hint:`Schreibe ${w} = ${MX(1,w-1,d,d)}.`,sol:[`Entbündeln: ${w} = ${MX(1,w-1,d,d)}`,`${MX(1,w-1,d,d)} ${MINUS} ${F(y)} = <b>${mixOf(valOf(x,'−',y))}</b>`]}); }
+  const op=i<2?'+':'−'; let b,d,a,c,w1,w2,t=0;
+  do{[b,d]=pick(pr);a=ri(1,b-1);c=ri(1,d-1);w1=ri(1,4);w2=ri(1,3);t++}
+  while(t<800&&(op==='+'?(a*d+c*b<=b*d):(a*d>=c*b||w1<=w2))||G(a,b)!==1||G(c,d)!==1);
+  const m1={w:w1,a,b},m2={w:w2,a:c,b:d};const x=toImp(1,w1,a,b),y=toImp(1,w2,c,d);const L1=MX(1,w1,a,b),L2=MX(1,w2,c,d);
+  const v=valOf(x,op,y);
+  const wr=[];
+  if(op==='−'){const N=LCM(b,d);const A=a*N/b,C=c*N/d;wr.push({v:R((w1-w2)*N+(C-A),N),h:`Du hast „klein minus groß“ umgedreht. ${F(A,N)} ist kleiner als ${F(C,N)} → erst ein Ganzes <b>entbündeln</b>!`})}
+  return mk({q:`${L1} ${OP(op)} ${L2}`,ans:v,wrong:wr.concat(wrongsAdd(x,op,y)),
+    hint:op==='+'?'Brüche zusammen sind mehr als 1 Ganzes → Übertrag zu den Ganzen!':'Der erste Bruch ist kleiner → ein Ganzes entbündeln (oder alles in Brüche umwandeln).',
+    sol:mixedALines(m1,op,m2).concat([`= <b>${mixOf(v)}</b>`,convLine(L1,x,L2,y)],addLines(x,op,y))});
+}},
+{name:'Mit Minus-Zahlen',desc:'Das Vorzeichen kommt in den Zähler: −2/3 = (−2)/3.',diff:3,neg:true,gen(i){
+  let x,y,op;
+  if(i===0){ const b=ri(3,12); let a,c; do{a=ri(1,b-1);c=ri(1,b-1)}while(a===c||G(a,b)!==1||G(c,b)!==1); x=[-a,b];y=[c,b];op='+'; }
+  else if(i===1){ const b=ri(3,12); let a,c; do{a=ri(1,b-1);c=ri(1,b+4)}while(c<=a||G(a,b)!==1||G(c,b)!==1); x=[a,b];y=[c,b];op='−'; }
+  else { const [b,d]=pick(PAIRS_LCM.concat(PAIRS_MULT)); [x,y]=sw(properFrac(b,b),properFrac(d,d));
+    const m=[[-1,'+'],[-1,'−'],[1,'−']][i-2]; x=[m[0]*x[0],x[1]]; op=m[1]; if(op==='−'&&m[0]===1&&x[0]*y[1]>y[0]*x[1]) [x,y]=[y,x]; }
+  return mk({q:`${F(x)} ${OP(op)} ${F(y)}`,ans:valOf(x,op,y),wrong:wrongsAdd(x,op,y),hint:'Schreibe das Minus in den Zähler, z.B. (−3 + 5) : …',sol:addLines(x,op,y)});
+}},
+{name:'Schreibweise vereinfachen',desc:'+ (−a) = − a   und   − (−a) = + a. Erst vereinfachen, dann rechnen.',diff:3,neg:true,mixed:true,gen(i){
+  if(i<3){
+    let x,y; const [b,d]=pick(PAIRS_LCM.concat(PAIRS_MULT)); [x,y]=sw(properFrac(b,b),properFrac(d,d)); if(Math.random()<.5) x=[-x[0],x[1]];
+    let q,op,simpl;
+    if(i===0){ q=`${F(x)} ${MINUS} (${F(-y[0],y[1])})`; op='+'; simpl=`${MINUS} (${F(-y[0],y[1])}) = + ${F(y)}`; }
+    else if(i===1){ q=`${F(x)} + (${F(-y[0],y[1])})`; op='−'; simpl=`+ (${F(-y[0],y[1])}) = ${MINUS} ${F(y)}`; }
+    else { q=`${F(x)} ${MINUS} (+${F(y)})`; op='−'; simpl=`${MINUS} (+${F(y)}) = ${MINUS} ${F(y)}`; }
+    return mk({q,ans:valOf(x,op,y),wrong:[{v:valOf(x,op==='+'?'−':'+',y),h:'Vorzeichen-Regel: − (−a) = + a  und  + (−a) = − a.'}].concat(wrongsAdd(x,op,y)),
+      hint:'Erst vereinfachen: − (−) wird +, + (−) wird −.',sol:[`Vereinfachen: ${simpl}`].concat(addLines(x,op,y))});
+  }
+  if(i===3){ // negative mixed
+    const w1=ri(1,3),w2=ri(2,5); const [a,b]=properFrac(2,5),[c,d]=properFrac(2,6);
+    const x=toImp(-1,w1,a,b),y=toImp(1,w2,c,d); const L1=MX(-1,w1,a,b),L2=MX(1,w2,c,d);
+    return mk({q:`${L1} + ${L2}`,ans:valOf(x,'+',y),wrong:wrongsAdd(x,'+',y),hint:`Bei negativen gemischten Zahlen: erst umwandeln! ${L1} = ${F(x)}`,
+      sol:[`Umwandeln: ${L1} = ${F(x)}; ${L2} = ${F(y)}`].concat(addLines(x,'+',y))});
+  }
+  // fraction or mixed minus whole number -> negative result
+  if(Math.random()<.5){ const [a,b]=properFrac(3,9); const w=ri(1,4); const x=[a,b],y=[w,1];
+    return mk({q:`${F(x)} ${MINUS} ${w}`,ans:valOf(x,'−',y),wrong:wrongsAdd(x,'−',y),hint:`Schreibe ${w} = ${Fs(w*b,b)}.`,sol:[`${w} = ${Fs(w*b,b)}`].concat(addLines(x,'−',y))}); }
+  const w1=ri(2,5),[a,b]=properFrac(3,7); const w=w1+1; const x=toImp(1,w1,a,b),y=[w,1];
+  return mk({q:`${MX(1,w1,a,b)} ${MINUS} ${w}`,ans:valOf(x,'−',y),wrong:wrongsAdd(x,'−',y),hint:'Das Ergebnis ist negativ! Umwandeln hilft.',
+    sol:[`Umwandeln: ${MX(1,w1,a,b)} = ${F(x)}`].concat(addLines(x,'−',y))});
+}},
+{name:'Lücken, Fehler und Textaufgaben',desc:'Profi-Level! Lies genau.',diff:4,neg:true,mixed:true,genAll(){
+  return shuffle(ADD_T).slice(0,5).map(f=>f());
+}}
+];
+const ADD_T=[
+()=>{const b=ri(5,12);let a,c;do{a=ri(1,b-1);c=ri(1,b-1)}while(a+c>=b||G(a+c,b)===0);
+  return mk({text:true,type:'int',q:`Welche Zahl gehört in das Kästchen?<br><span style="font-size:1.3em">${F(a,b)} + ${Fs(BOX,b)} = ${Fs(a+c,b)}</span>`,ans:[c,1],hint:`${a} + ? = ${a+c}`,sol:[`${F(a,b)} + ${F(c,b)} = ${Fs(a+c,b)} → <b>${c}</b>`]});},
+()=>{let x,y;do{const [b,d]=pick(PAIRS_LCM);x=properFrac(b,b);y=properFrac(d,d)}while(x[0]*y[1]<=y[0]*x[1]);const r=valOf(x,'−',y);
+  return mk({text:true,q:`Welcher Bruch gehört in das Kästchen?<br><span style="font-size:1.3em">${F(x)} ${MINUS} ${BOX} = ${F(r)}</span>`,ans:y,hint:`Rechne rückwärts: ${F(x)} ${MINUS} ${F(r)}`,sol:[`Rückwärts: ${F(x)} ${MINUS} ${F(r)} = <b>${F(y)}</b>`]});},
+()=>{let x,y;do{const [b,d]=pick(PAIRS_LCM);x=properFrac(b,b);y=properFrac(d,d)}while(false);const nx=[-x[0],x[1]];const v=valOf(y,'−',nx);
+  return mk({text:true,q:`Welchen Abstand haben die Zahlen ${F(nx)} und ${F(y)} auf der Zahlengeraden?`,ans:v,hint:`Abstand = große Zahl ${MINUS} kleine Zahl: ${F(y)} ${MINUS} (${F(nx)})`,
+    sol:[`${F(y)} ${MINUS} (${F(nx)}) = ${F(y)} + ${F(x)}`].concat(addLines(y,'+',x))});},
+()=>{const [x,y]=pick([[[1,2],[1,3]],[[1,4],[2,3]],[[3,4],[1,6]],[[1,2],[1,5]],[[2,5],[1,4]]]);const it=pick([['Lena trinkt morgens','l Saft und mittags','l Saft. Wie viel Liter Saft trinkt sie insgesamt?','l'],['Tim kauft','kg Äpfel und','kg Birnen. Wie viel kg Obst sind das zusammen?','kg']]);
+  return mk({text:true,unit:it[3],q:`${it[0]} ${F(x)} ${it[1]} ${F(y)} ${it[2]}`,ans:valOf(x,'+',y),wrong:wrongsAdd(x,'+',y),hint:'Addiere die beiden Brüche. Erst gemeinsamer Nenner!',sol:addLines(x,'+',y)});},
+()=>{const t=pick([[5,1,2],[6,1,4],[4,3,4],[7,1,3]]),g=pick([[2,3,4],[1,1,2],[3,2,3],[2,1,4]]);
+  const X=toImp(1,t[0],t[1],t[2]),Y=toImp(1,g[0],g[1],g[2]);const L1=MX(1,t[0],t[1],t[2]),L2=MX(1,g[0],g[1],g[2]);
+  return mk({text:true,unit:'km',q:`Eine Wanderung ist ${L1} km lang. Die Gruppe ist schon ${L2} km gegangen.<br>Wie viele km müssen sie noch gehen?`,ans:valOf(X,'−',Y),
+    wrong:wrongsAdd(X,'−',Y),hint:'Gesamte Strecke minus schon gegangen.',sol:mixedALines({w:t[0],a:t[1],b:t[2]},'−',{w:g[0],a:g[1],b:g[2]}).concat([`= <b>${mixOf(valOf(X,'−',Y))}</b> km`,convLine(L1,X,L2,Y)],addLines(X,'−',Y))});},
+()=>{let x,y;do{const [b,d]=pick(PAIRS_LCM);x=[1,b];y=[1,d]}while(false);const s=valOf(x,'+',y);const rest=valOf([1,1],'−',s);
+  return mk({text:true,q:`Tom isst ${F(x)} vom Kuchen, Mia isst ${F(y)} vom Kuchen.<br>Welcher Anteil vom Kuchen ist noch übrig?`,ans:rest,wrong:[{v:s,h:'Das haben die beiden gegessen. Wie viel ist noch <b>übrig</b>? Rechne 1 − …'}],
+    hint:'Erst zusammen gegessen, dann 1 − das Ergebnis.',sol:[`Gegessen: `+addLines(x,'+',y).slice(-1)[0],`Übrig: 1 ${MINUS} ${F(s)} = ${Fs(s[1],s[1])} ${MINUS} ${F(s)} = <b>${F(rest)}</b>`]});},
+()=>{const [j,k]=pick([[2,3],[3,4],[1,2],[3,5],[2,5]]);const n=ri(3,5);let st;do{st=-(ri(2,4)*k+ri(1,k-1))}while(st+n*j===0);const v=R(st+n*j,k);
+  return mk({text:true,q:`Flopp, der Zahlenfloh, springt immer ${F(j,k)} weit nach rechts. Er startet bei ${F(st,k)}.<br>Wo landet er nach ${n} Sprüngen?`,ans:v,
+    hint:`${F(st,k)} + ${n} · ${F(j,k)}`,sol:[`${n} Sprünge: ${n} · ${F(j,k)} = ${Fs(n*j,k)}`].concat(addLines([st,k],'+',[n*j,k]))});},
+()=>{let x,y;do{const [b,d]=pick(PAIRS_LCM);x=properFrac(b,b);y=properFrac(d,d)}while(false);
+  return mk({text:true,q:`Wo steckt der Fehler? Mia rechnet: <span style="font-size:1.2em" class="wrongex">${F(x)} + ${F(y)} = ${Fs(x[0]+y[0],x[1]+y[1])}</span><br>Berechne richtig:`,
+    ans:valOf(x,'+',y),wrong:wrongsAdd(x,'+',y),hint:'Mia hat die Nenner addiert. Das ist falsch! Erst gleichnamig machen.',sol:['Fehler: Mia hat die Nenner addiert.'].concat(addLines(x,'+',y))});}
+];
+/* =========================================================
+   LEVELS — MULTIPLIZIEREN
+   ========================================================= */
+const MUL=[
+{name:'Zahl · Bruch',desc:'Eine natürliche Zahl mal einen Bruch.',diff:1,gen(i){
+  const [a,b]=properFrac(3,13); let n; do{n=ri(2,9)}while(G(n,b)!==1);
+  const flip=i%2===1; const x=flip?[a,b]:[n,1], y=flip?[n,1]:[a,b];
+  return mk({q:`${F(x)} · ${F(y)}`,ans:R(n*a,b),
+    wrong:[{v:[a,b],h:`Du hast Zähler <u>und</u> Nenner mit ${n} multipliziert. Nur der <b>Zähler</b> wird mit ${n} multipliziert!`},
+           {v:[a,b*n],h:'Das ist geteilt! Beim Multiplizieren: Zähler · Zahl. Der Nenner bleibt.'}],
+    hint:'Zähler · Zahl. Der Nenner bleibt gleich.',sol:mulLines(x,y)});
+}},
+{name:'Zahl · Bruch – mit Kürzen',desc:'Vor dem Multiplizieren kürzen.',diff:1,gen(i){
+  const b=pick([4,6,8,9,10,12,14,15,16,18,20,21,24,25]); const a=coprime(b,b-1);
+  const divs=[];for(let k=2;k<=b;k++) if(b%k===0) divs.push(k);
+  let n; do{const k=pick(divs); n=k*ri(1,Math.max(1,Math.floor(36/k)))}while(n<2||n>40);
+  const flip=i%2===0; const x=flip?[a,b]:[n,1], y=flip?[n,1]:[a,b];
+  return mk({q:`${F(x)} · ${F(y)}`,ans:R(n*a,b),
+    wrong:[{v:[a,b],h:'Nur der Zähler wird mit der Zahl multipliziert – nicht der Nenner!'},{v:[a,b*n],h:'Das ist geteilt! Beim Multiplizieren: Zähler · Zahl.'}],
+    hint:`Kürze zuerst: ${n} und ${b} haben einen gemeinsamen Teiler.`,sol:mulLines(x,y)});
+}},
+{name:'Bruch · Bruch',desc:'Zähler · Zähler, Nenner · Nenner.',diff:2,gen(i){
+  let a,b,c,d; do{b=ri(i<2?2:3,9);d=ri(2,9);a=i<2?1:coprime(b,b-1);c=coprime(d,d-1)}while(G(a,d)!==1||G(c,b)!==1||(a===c&&b===d)||(i>=2&&a===1));
+  return mk({q:`${F(a,b)} · ${F(c,d)}`,ans:R(a*c,b*d),
+    wrong:[{v:[a*d,b*c],h:'Du hast mit dem Kehrbruch gerechnet. Das macht man nur beim <b>Teilen</b>!'},
+           {v:[a+c,b+d],h:'Nicht addieren! Zähler · Zähler und Nenner · Nenner.'},{v:[a*c,b+d],h:'Auch die Nenner werden multipliziert, nicht addiert.'}],
+    hint:'Zähler · Zähler und Nenner · Nenner.',sol:mulLines([a,b],[c,d])});
+}},
+{name:'Bruch · Bruch – mit Kürzen',desc:'Erst über Kreuz kürzen, dann multiplizieren.',diff:2,gen(i){
+  let a,b,c,d,t=0; do{b=ri(2,12);d=ri(2,12);a=coprime(b,Math.random()<.7?b-1:Math.min(2*b,20));c=coprime(d,Math.random()<.7?d-1:Math.min(2*d,20));t++}
+  while(!((G(a,d)>1||G(c,b)>1)&&a!==b&&c!==d&&R(a*c,b*d)[1]<=60&&R(a*c,b*d)[0]<=60)&&t<800);
+  return mk({q:`${F(a,b)} · ${F(c,d)}`,ans:R(a*c,b*d),
+    wrong:[{v:[a*d,b*c],h:'Kehrbruch nur beim Teilen! Hier: Zähler · Zähler, Nenner · Nenner.'}],
+    hint:'Suche gemeinsame Teiler: Zähler oben und Nenner unten (auch über Kreuz).',sol:mulLines([a,b],[c,d])});
+}},
+{name:'Anteil von … („von“ heißt „mal“)',desc:'Schreibe als Malaufgabe und berechne.',diff:2,gen(i){
+  if(i%2===0){ // fraction of a whole quantity -> integer
+    const [a,b]=properFrac(2,10); const Q=b*ri(2,8);
+    const u=pick([['€','€'],['kg','kg'],['m','m'],['Autos','Autos'],['Stifte','Stifte'],['min','min']]);
+    let fw=F(a,b); if(Math.random()<.45&&DENW[b]) fw=a===1&&ONEW[b]?ONEW[b]:`${NUMW[a]} ${DENW[b]}`;
+    return mk({q:`Schreibe als Malaufgabe und berechne:<br><b>${fw} von ${Q} ${u[0]}</b>`,text:true,type:'int',unit:u[1],ans:[a*Q/b,1],
+      wrong:[{v:[Q/b,1],h:`Du hast nur durch ${b} geteilt. Multipliziere noch mit ${a}.`},{v:[a*Q,1],h:`Du musst noch durch ${b} teilen.`}],
+      hint:`„von“ heißt „mal“: ${F(a,b)} · ${Q}`,sol:[`${F(a,b)} von ${Q} = `+mulLines([a,b],[Q,1])[0]+' '+u[1]]});
+  } else {
+    const [a,b]=properFrac(2,6); let c,d; do{[c,d]=properFrac(2,6)}while(c===a&&d===b);
+    const u=pick(['kg','h','km','l','m']);
+    return mk({q:`Berechne: <b>${F(a,b)} von ${F(c,d)} ${u}</b>`,text:true,unit:u,ans:R(a*c,b*d),
+      wrong:[{v:[a*d,b*c],h:'„von“ heißt „mal“ – nicht „geteilt“.'}],
+      hint:'„von“ heißt „mal“.',sol:addU(mulLines([a,b],[c,d]),u)});
+  }
+}},
+{name:'Mit Minus-Zeichen',desc:'Erst das Vorzeichen, dann rechnen.',diff:3,neg:true,gen(i){
+  let x,y;
+  if(i<2){ const n=ri(2,12); let a,b; do{b=ri(3,15);a=coprime(b,Math.min(2*b,20))}while(a===b);
+    x=[n,1];y=[a,b]; }
+  else { let a,b,c,d,t=0; do{b=ri(2,12);d=ri(2,12);a=coprime(b,2*b);c=coprime(d,2*d);t++}while(!((G(a,d)>1||G(c,b)>1)&&a!==b&&c!==d)&&t<400); x=[a,b];y=[c,d]; }
+  const m=pick([[1,-1],[-1,1],[-1,-1],[-1,1],[1,-1]]); x=[x[0]*m[0],x[1]]; y=[y[0]*m[1],y[1]];
+  if(Math.random()<.5){const t=x;x=y;y=t}
+  const ans=R(x[0]*y[0],x[1]*y[1]);
+  return mk({q:`${F(x)} · ${Fp(y)}`,ans,hint:'Minus · Minus = Plus.  Plus · Minus = Minus.',sol:mulLines(x,y)});
+}},
+{name:'Gemischte Zahlen und Quadrate',desc:'Gemischte Zahl erst in einen Bruch umwandeln!',diff:3,neg:true,gen(i){
+  const kind=[0,1,2,3,4][i];
+  if(kind===2||kind===4){ // square
+    let [a,b]=properFrac(2,11); if(Math.random()<.3) a=b+coprime(b,b-1);
+    const s=kind===4?-1:1;
+    return mk({q:`${s<0?'('+F(-a,b)+')':'('+F(a,b)+')'}<sup>2</sup>`,ans:R(a*a,b*b),
+      wrong:[{v:[a*a,b],h:'Auch der Nenner wird quadriert!'},{v:[2*a,b],h:'Quadrat heißt: Bruch · Bruch – nicht · 2.'},{v:[-a*a,b*b],h:'Minus · Minus = Plus!'}],
+      hint:'Quadrat: Bruch · Bruch.',sol:[`${s<0?'('+F(-a,b)+')':'('+F(a,b)+')'}<sup>2</sup> = ${Fp(s*a,b)} · ${Fp(s*a,b)}`].concat(mulLines([s*a,b],[s*a,b]))});
+  }
+  const w=ri(1,3); const [a,b]=properFrac(2,6); const imp=toImp(1,w,a,b);
+  let other, q, x, y, conv=[`Umwandeln: ${MX(1,w,a,b)} = ${Fs(w+' · '+b+' + '+a,b)} = ${F(imp)}`];
+  if(kind===0){ const [c,d]=properFrac(2,9); q=`${MX(1,w,a,b)} · ${F(c,d)}`; x=imp;y=[c,d]; }
+  else if(kind===1){ const n=ri(2,6); q=`${MX(1,w,a,b)} · ${n}`; x=imp;y=[n,1]; }
+  else { const w2=ri(1,3); const [c,d]=properFrac(2,5); const s=-1; const imp2=toImp(s,w2,c,d);
+    q=`${MX(1,w,a,b)} · (${MX(s,w2,c,d)})`; x=imp;y=imp2; conv.push(`Umwandeln: ${MX(s,w2,c,d)} = ${F(imp2)}`); }
+  return mk({q,ans:R(x[0]*y[0],x[1]*y[1]),hint:`Erst umwandeln: ${MX(1,w,a,b)} = ${F(imp)}`,
+    sol:conv.concat(mulLines(x,y))});
+}},
+{name:'Textaufgaben und Lücken',desc:'Profi-Level! Lies genau.',diff:4,genAll(){
+  return shuffle(MUL_T).slice(0,5).map(f=>f());
+}}
+];
+const MUL_T=[
+()=>{const [a,b]=pick([[3,4],[1,2],[2,3],[7,10],[1,3],[3,10],[2,5]]);const n=pick([6,8,9,10,12,20]);
+  return mk({text:true,q:`Eine Flasche enthält ${F(a,b)} l Wasser. In einem Kasten sind ${n} Flaschen.<br>Wie viel Liter Wasser sind im Kasten?`,unit:'l',ans:R(n*a,b),hint:`Rechne ${n} · ${F(a,b)}.`,sol:mulLines([n,1],[a,b]).map((l,i,A)=>i===A.length-1?l+' l':l)});},
+()=>{const [a,b]=pick([[3,4],[1,2],[2,3],[3,5]]);let c,d;do{[c,d]=pick([[2,5],[1,3],[3,4],[1,2],[2,3]])}while(c===a&&d===b);
+  return mk({text:true,q:`Eine Flasche Saft enthält ${F(a,b)} l. Jule trinkt ${F(c,d)} davon.<br>Wie viel Liter trinkt Jule?`,unit:'l',ans:R(a*c,b*d),hint:`${F(c,d)} von ${F(a,b)} l heißt ${F(c,d)} · ${F(a,b)}.`,sol:mulLines([c,d],[a,b]).map((l,i,A)=>i===A.length-1?l+' l':l)});},
+()=>{const x=pick([2,3,4,5]),y=pick([2,3,4,5,6]);const c=pick([0,1]);
+  const t=c===0?`${cap(ONEW[x])} (${F(1,x)}) der Lose gewinnt. ${cap(ONEW[y])} (${F(1,y)}) davon ist ein Hauptgewinn.<br>Welcher Anteil <b>aller</b> Lose ist ein Hauptgewinn?`
+               :`${cap(ONEW[x])} (${F(1,x)}) der Kinder in der Klasse ist krank. ${cap(ONEW[y])} (${F(1,y)}) davon hat Grippe.<br>Welcher Anteil der <b>ganzen</b> Klasse hat Grippe?`;
+  return mk({text:true,q:t,ans:[1,x*y],hint:'Anteil vom Anteil: multiplizieren.',sol:mulLines([1,y],[1,x])});},
+()=>{const nm=pick(['Sarah','Johannes','Maja','Ali']);const n=ri(2,5);const [a,b]=pick([[1,2],[1,4],[3,4],[1,3],[2,3]]);const w=1;
+  return mk({text:true,q:`${nm} trainiert in der Woche ${n}-mal je ${MX(1,w,a,b)} Stunden.<br>Wie viele Stunden sind das in der Woche? <span class="small">(als Bruch)</span>`,unit:'h',ans:R(n*(w*b+a),b),
+  hint:`Wandle um: ${MX(1,w,a,b)} = ${F(toImp(1,w,a,b))}`,sol:[`${MX(1,w,a,b)} = ${F(toImp(1,w,a,b))}`].concat(mulLines([n,1],toImp(1,w,a,b)).map((l,i,A)=>i===A.length-1?l+' h':l))});},
+()=>{let n,b,a;do{n=ri(2,9);b=ri(3,11);a=coprime(b,b-1)}while(G(n,b)!==1);
+  return mk({text:true,type:'int',q:`Welche Zahl gehört in das Kästchen?<br><span style="font-size:1.3em">${n} · ${Fs(BOX,b)} = ${Fs(n*a,b)}</span>`,ans:[a,1],hint:`${n} · ? = ${n*a}`,sol:[`${n} · ${Fs(a,b)} = ${Fs(n+' · '+a,b)} = ${Fs(n*a,b)} → Lösung: <b>${a}</b>`]});},
+()=>{const b=pick([3,4,5,6]);const a=coprime(b,b-1);const L=b*ri(3,8);
+  return mk({text:true,type:'int',unit:'km',q:`Eine Wanderung ist ${L} km lang. Die Gruppe hat schon ${F(a,b)} der Strecke geschafft.<br>Wie viele km müssen sie <b>noch</b> gehen?`,ans:[L*(b-a)/b,1],
+  wrong:[{v:[L*a/b,1],h:'Das ist der Weg, den sie schon gegangen sind. Wie viel fehlt noch?'}],hint:`Erst ${F(a,b)} von ${L} km berechnen. Dann: Rest.`,
+  sol:[`Geschafft: ${F(a,b)} · ${L} = ${L*a/b} km`,`Noch: ${L} − ${L*a/b} = <b>${L*(b-a)/b} km</b>`]});},
+()=>{const [c,d]=pick([[2,3],[1,3],[1,2],[4,5],[3,5]]);const base=pick([[3,4,'einer Dreiviertelstunde','h'],[1,2,'einem halben Liter','l'],[3,4,'drei Viertel Kilometer','km']]);
+  return mk({text:true,unit:base[3],q:`Wie viel sind ${F(c,d)} von ${base[2]} (${F(base[0],base[1])} ${base[3]})?<br><span class="small">Gib das Ergebnis als Bruch an.</span>`,ans:R(c*base[0],d*base[1]),hint:'„von“ heißt „mal“.',sol:mulLines([c,d],[base[0],base[1]]).map((l,i,A)=>i===A.length-1?l+' '+base[3]:l)});}
+];
+
+/* =========================================================
+   LEVELS — DIVIDIEREN
+   ========================================================= */
+const DIV=[
+{name:'Kehrbruch finden',desc:'Zähler und Nenner vertauschen.',diff:1,gen(i){
+  let a,b;
+  if(i===0){[a,b]=properFrac(3,12)} else if(i===1){b=ri(2,9);a=b+coprime(b,b-1)}
+  else if(i===2){a=ri(2,12);b=1} else if(i===3){a=1;b=ri(3,15)} else {b=ri(20,99);a=coprime(b,b-1)+(Math.random()<.5?b:0)}
+  return mk({q:`Gib den <b>Kehrbruch</b> von ${F(a,b)} an.`,text:true,ans:[b,a],
+    wrong:[{v:[a,b],h:'Vertausche Zähler und Nenner! (oben ↔ unten)'}],
+    hint:b===1?`${a} = ${Fs(a,1)}. Jetzt oben und unten tauschen.`:'Zähler nach unten, Nenner nach oben.',
+    sol:[`Kehrbruch von ${b===1?a+' = '+Fs(a,1):F(a,b)} ist <b>${F(b,a)}</b>`,`<span class="small">Probe: ${F(a,b)} · ${F(b,a)} = 1</span>`]});
+}},
+{name:'Bruch : Zahl',desc:'Nenner · Zahl, der Zähler bleibt.',diff:1,gen(i){
+  let a,b,n; do{[a,b]=properFrac(2,9); if(i>2&&Math.random()<.5) a=a+b; n=ri(2,9)}while(G(a,n)!==1||G(a,b)!==1);
+  return mk({q:`${F(a,b)} : ${n}`,ans:R(a,b*n),
+    wrong:[{v:[a*n,b],h:`Du hast multipliziert! Beim Teilen: <b>Nenner · ${n}</b>, der Zähler bleibt.`},{v:[a,b],h:'Du musst noch durch die Zahl teilen.'}],
+    hint:`Nenner · ${n}. Der Zähler bleibt gleich.`,sol:divNatLines([a,b],n)});
+}},
+{name:'Bruch : Zahl – Zähler teilen',desc:'Wenn der Zähler teilbar ist: Zähler : Zahl.',diff:2,gen(i){
+  let a,b,n;
+  if(i<3){ do{n=ri(2,9);const k=ri(1,5);a=n*k;b=ri(2,17)}while(G(a,b)!==1); }
+  else { do{const g=ri(2,4),p=ri(1,5),m=ri(2,4);a=g*p;n=g*m;b=ri(2,13);if(G(p,m)!==1)a=0}while(a===0||G(a,b)!==1||a%n===0); }
+  return mk({q:`${F(a,b)} : ${n}`,ans:R(a,b*n),
+    wrong:[{v:[a*n,b],h:'Du hast multipliziert! Teilen ist das Gegenteil.'},{v:[a,b],h:'Du musst noch durch die Zahl teilen.'}],
+    hint:a%n===0?`Der Zähler ${a} ist durch ${n} teilbar.`:`Nenner · ${n}, dann kürzen.`,sol:divNatLines([a,b],n)});
+}},
+{name:'Bruch : Bruch',desc:'Mit dem Kehrbruch multiplizieren.',diff:2,gen(i){
+  let a,b,c,d; do{b=ri(2,9);d=ri(2,9);a=coprime(b,b-1);c=coprime(d,d-1); if(i===4) a+=b;}
+  while(G(a,c)!==1||G(b,d)!==1||(a===c&&b===d)||a*d===b*c);
+  return mk({q:`${F(a,b)} : ${F(c,d)}`,ans:R(a*d,b*c),
+    wrong:[{v:[a*c,b*d],h:'Du hast einfach multipliziert. Erst den <b>zweiten</b> Bruch umdrehen (Kehrbruch)!'},
+           {v:[b*c,a*d],h:'Du hast den falschen Bruch umgedreht. Nur der Bruch <b>hinter</b> dem : wird umgedreht.'},
+           {v:[b*d,a*c],h:'Nur der zweite Bruch wird umgedreht – nicht beide!'}],
+    hint:'Erster Bruch · Kehrbruch vom zweiten Bruch.',sol:divLines([a,b],[c,d])});
+}},
+{name:'Mit Kürzen – auch Zahl : Bruch',desc:'Kehrbruch, dann vor dem Multiplizieren kürzen.',diff:3,gen(i){
+  if(i===3||i===4){ let n,c,d; do{n=ri(1,9);[c,d]=properFrac(2,13); if(i===4) c=c+d*ri(0,1);}while(G(n,c)===1&&i===4&&Math.random()<.7);
+    return mk({q:`${n} : ${F(c,d)}`,ans:R(n*d,c),
+      wrong:[{v:[n*c,d],h:'Erst den Bruch umdrehen (Kehrbruch), dann multiplizieren!'}],hint:`${n} : ${F(c,d)} = ${n} · ${F(d,c)}`,sol:divLines([n,1],[c,d])}); }
+  let a,b,c,d,t=0; do{b=ri(2,12);d=ri(2,12);a=coprime(b,Math.random()<.6?b-1:Math.min(2*b,20));c=coprime(d,Math.random()<.6?d-1:Math.min(2*d,20));t++}
+  while(!((G(a,c)>1||G(b,d)>1)&&a!==b&&c!==d&&a*d!==b*c&&R(a*d,b*c)[0]<=60&&R(a*d,b*c)[1]<=60)&&t<800);
+  return mk({q:`${F(a,b)} : ${F(c,d)}`,ans:R(a*d,b*c),
+    wrong:[{v:[a*c,b*d],h:'Erst den zweiten Bruch umdrehen (Kehrbruch)!'},{v:[b*c,a*d],h:'Nur der Bruch hinter dem : wird umgedreht.'}],
+    hint:'Kehrbruch bilden, dann kürzen, dann multiplizieren.',sol:divLines([a,b],[c,d])});
+}},
+{name:'Mit Minus-Zeichen',desc:'Erst das Vorzeichen, dann rechnen.',diff:3,neg:true,gen(i){
+  let x,y;
+  if(i===0){ let a,b,n; do{[a,b]=properFrac(2,16);n=ri(2,9)}while(G(a,n)===1&&Math.random()<.5); x=[a,b]; y=[n,1]; }
+  else if(i===1){ const n=ri(1,9); const [c,d]=properFrac(2,13); x=[n,1]; y=[c,d]; }
+  else { let a,b,c,d,t=0; do{b=ri(2,14);d=ri(2,14);a=coprime(b,2*b);c=coprime(d,2*d);t++}while(!((G(a,c)>1||G(b,d)>1)&&a!==b&&c!==d&&a*d!==b*c&&a*d<=300&&b*c<=300)&&t<600); x=[a,b];y=[c,d]; }
+  const m=pick([[1,-1],[-1,1],[-1,-1]]); x=[x[0]*m[0],x[1]]; y=[y[0]*m[1],y[1]];
+  const ans=R(x[0]*y[1],x[1]*y[0]);
+  const sol=(y[1]===1)?divNatLines(x,y[0]):divLines(x,y);
+  return mk({q:`${F(x)} : ${Fp(y)}`,ans,hint:'Minus : Minus = Plus.  Plus : Minus = Minus.',sol,
+    wrong:[{v:R(x[0]*y[0],x[1]*y[1]),h:'Du hast multipliziert. Erst den Kehrbruch bilden!'}]});
+}},
+{name:'Gemischte Zahlen und Doppelbrüche',desc:'Erst umwandeln. Doppelbruch = Bruch : Bruch.',diff:3,neg:true,gen(i){
+  if(i>=3){ // Doppelbruch
+    let a,b,c,d; do{[a,b]=properFrac(2,9);[c,d]=properFrac(2,9)}while(a*d===b*c);
+    const s=i===4?-1:1;
+    return mk({q:`<span class="fr big"><span>${s<0?MINUS:''}${Fs(a,b)}</span><span>${Fs(c,d)}</span></span>`,ans:R(s*a*d,b*c),
+      wrong:[{v:R(s*a*c,b*d),h:'Ein Doppelbruch bedeutet: oberer Bruch <b>:</b> unterer Bruch.'}],
+      hint:`Doppelbruch: ${F(s*a,b)} : ${F(c,d)}`,sol:[`Doppelbruch = ${F(s*a,b)} : ${F(c,d)}`].concat(divLines([s*a,b],[c,d]))});
+  }
+  const w=ri(1,6); const [a,b]=properFrac(2,6); const imp=toImp(1,w,a,b);
+  let x=imp,y,q,conv=[`Umwandeln: ${MX(1,w,a,b)} = ${F(imp)}`];
+  if(i===0){ const c=ri(1,4),d=b; y=R(c,d); if(y[0]===0)y=[1,b]; q=`${MX(1,w,a,b)} : ${F(y)}`; }
+  else if(i===1){ const w2=ri(1,3); const [c,d]=properFrac(2,5); y=toImp(1,w2,c,d); q=`${MX(1,w,a,b)} : ${MX(1,w2,c,d)}`; conv.push(`Umwandeln: ${MX(1,w2,c,d)} = ${F(y)}`); }
+  else { const w2=ri(1,3); const [c,d]=properFrac(2,5); y=toImp(-1,w2,c,d); q=`${MX(1,w,a,b)} : (${MX(-1,w2,c,d)})`; conv.push(`Umwandeln: ${MX(-1,w2,c,d)} = ${F(y)}`); }
+  return mk({q,ans:R(x[0]*y[1],x[1]*y[0]),hint:`Erst umwandeln: ${MX(1,w,a,b)} = ${F(imp)}`,sol:conv.concat(divLines(x,y)),
+    wrong:[{v:R(x[0]*y[0],x[1]*y[1]),h:'Du hast multipliziert. Erst den Kehrbruch bilden!'}]});
+}},
+{name:'Textaufgaben und Lücken',desc:'Profi-Level! Lies genau.',diff:4,genAll(){
+  return shuffle(DIV_T).slice(0,5).map(f=>f());
+}}
+];
+const DIV_T=[
+()=>{const [a,b]=pick([[3,4],[1,2],[2,3],[2,5],[3,2],[1,4]]);const m=ri(2,8);const V=a*m;
+  const c=pick([[`Eine Gießkanne enthält ${V} l Wasser. Man füllt das Wasser in Flaschen. Eine Flasche fasst ${F(a,b)} l.<br>Wie viele Flaschen kann man füllen?`,'Flaschen'],
+                [`Ein Imker hat ${V} kg Honig. Er füllt ihn in Gläser. Ein Glas fasst ${F(a,b)} kg.<br>Wie viele Gläser kann er füllen?`,'Gläser'],
+                [`Herr Obst hat ${V} kg Marmelade. Ein Glas fasst ${F(a,b)} kg.<br>Wie viele Gläser braucht er?`,'Gläser']]);
+  return mk({text:true,type:'int',unit:c[1],q:c[0],ans:[m*b,1],wrong:[{v:R(V*a,b),h:`Du hast multipliziert. Wie oft passt ${F(a,b)} in ${V}? Rechne ${V} : ${F(a,b)}.`}],
+    hint:`Rechne ${V} : ${F(a,b)}.`,sol:divLines([V,1],[a,b]).map(l=>l)});},
+()=>{const [a,b]=pick([[3,4],[2,3],[5,6],[3,5],[4,5]]);const n=ri(2,4);const it=pick(['Torte','Pizza']);
+  return mk({text:true,q:`Von einer ${it} ist noch ${F(a,b)} übrig. ${n} Kinder teilen den Rest gerecht.<br>Welchen Anteil der <b>ganzen</b> ${it} bekommt jedes Kind?`,ans:R(a,b*n),
+    wrong:[{v:R(a*n,b),h:'Du hast multipliziert. Jedes Kind bekommt weniger!'}],hint:`Rechne ${F(a,b)} : ${n}.`,sol:divNatLines([a,b],n)});},
+()=>{const [c,d]=pick([[3,10],[1,4],[1,5],[2,5],[3,8],[1,3]]);const k=ri(2,8);const bt=R(k*c,d);
+  return mk({text:true,type:'int',unit:'Gläser',q:`Eine große Flasche Saft enthält ${F(bt)} l. Ein Glas fasst ${F(c,d)} l.<br>Wie viele Gläser kann man füllen?`,ans:[k,1],
+    hint:`Rechne ${F(bt)} : ${F(c,d)}.`,sol:divLines(bt,[c,d])});},
+()=>{const w=pick([1,2,3]);const [a,b]=pick([[1,2],[1,3],[2,3],[1,4],[3,4]]);const r=ri(1,3);const B=b*r*pick([1,2]);const M=toImp(1,w,a,b);const E=M[0]*B/b;
+  return mk({text:true,type:'int',unit:'€',q:`Chiara bekommt ${MX(1,w,a,b)}-mal so viel Taschengeld wie ihr Bruder Rasmus. Chiara bekommt ${E} €.<br>Wie viel Euro bekommt Rasmus?`,ans:[B,1],
+    wrong:[{v:R(E*M[0],M[1]),h:`Rasmus bekommt <b>weniger</b> als Chiara. Rechne ${E} : ${MX(1,w,a,b)}.`}],hint:`Rechne ${E} : ${MX(1,w,a,b)}. Erst umwandeln!`,
+    sol:[`${MX(1,w,a,b)} = ${F(M)}`].concat(divLines([E,1],M))});},
+()=>{let a,b,c,d;do{[a,b]=properFrac(2,9);[c,d]=properFrac(2,9)}while(a*d===b*c);const r=R(a*d,b*c);
+  if(Math.random()<.5) return mk({text:true,q:`Welcher Bruch gehört in das Kästchen?<br><span style="font-size:1.3em">${F(a,b)} : ${BOX} = ${F(r)}</span>`,ans:[c,d],hint:`Probe: ${F(a,b)} : (dein Bruch) muss ${F(r)} ergeben.`,sol:[`${F(a,b)} : ${F(c,d)} = ${F(a,b)} · ${F(d,c)} = ${F(r)} → Lösung: <b>${F(c,d)}</b>`]});
+  return mk({text:true,q:`Welcher Bruch gehört in das Kästchen?<br><span style="font-size:1.3em">${BOX} : ${F(c,d)} = ${F(r)}</span>`,ans:[a,b],hint:`Rechne rückwärts: ${F(r)} · ${F(c,d)}`,sol:[`Rückwärts: ${F(r)} · ${F(c,d)} = <b>${F(a,b)}</b>`]});},
+()=>{const [c,d]=pick([[3,4],[1,3],[2,3],[8,5],[5,2],[3,2]]);const [e,f]=pick([[13,3],[4,3],[8,9],[12,5],[5,4],[7,2]]);const A=R(c*e,d*f);
+  return mk({text:true,unit:'cm',q:`Ein Rechteck hat den Flächeninhalt A = ${F(A)} cm². Die Seite a ist ${F(c,d)} cm lang.<br>Wie lang ist die Seite b?`,ans:R(e,f),hint:'A = a · b, also b = A : a',sol:divLines(A,[c,d]).map((l,i,A)=>i===A.length-1?l+' cm':l)});},
+()=>{const w=pick([1,2]);const [a,b]=pick([[3,4],[1,2],[1,4]]);const n=ri(2,14);const M=toImp(1,w,a,b);
+  return mk({text:true,unit:'kg',q:`Aus ${MX(1,w,a,b)} kg Fleisch macht der Metzger ${n} gleich große Schnitzel.<br>Wie viel kg wiegt ein Schnitzel?`,ans:R(M[0],M[1]*n),hint:`${MX(1,w,a,b)} = ${F(M)}. Dann : ${n}.`,
+    sol:[`${MX(1,w,a,b)} = ${F(M)}`].concat(divNatLines(M,n).map((l,i,A)=>i===A.length-1?l+' kg':l))});},
+()=>{const nm=pick(['Fabian','Laurin','Mia','Lea']);const k=ri(2,5);const [a,b]=pick([[3,5],[1,3],[2,3],[3,4],[1,2]]);
+  return mk({text:true,unit:'h',q:`${nm} wandert ${k} km in ${F(a,b)} Stunden.<br>Wie lange braucht ${nm} für 1 km?`,ans:R(a,b*k),wrong:[{v:R(a*k,b),h:'Für 1 km braucht man <b>weniger</b> Zeit. Teile!'}],hint:`Rechne ${F(a,b)} : ${k}.`,sol:divNatLines([a,b],k).map((l,i,A)=>i===A.length-1?l+' h':l)});}
+];
+/* ===== Speicherdatei: Kodierung (identisch in Trainer und Auswertung) ===== */
+const CODEC={SALT:'GSIS·Bruch·7f3a9c·2026',HEAD:'BRUCHTRAINER-DATEI v1 – bitte nicht bearbeiten'};
+function _h32(str,seed){let h=seed>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;h=(h^(h>>>13))>>>0}return h>>>0}
+function _sig(s){return _h32(CODEC.SALT+s,2166136261).toString(16).padStart(8,'0')+_h32(s+CODEC.SALT,0x9747b28c).toString(16).padStart(8,'0')}
+function _ks(n){const k=new Uint8Array(n);let x=0x2545F491;for(let i=0;i<n;i++){x=(x^(x<<13))>>>0;x=(x^(x>>>17))>>>0;x=(x^(x<<5))>>>0;k[i]=(x>>>((i&3)*8))&255}return k}
+function encodeSave(obj){
+  const json=JSON.stringify(obj);const b=new TextEncoder().encode(_sig(json)+'|'+json);const k=_ks(b.length);
+  for(let i=0;i<b.length;i++) b[i]^=k[i];
+  let bin='';for(let i=0;i<b.length;i+=8192) bin+=String.fromCharCode.apply(null,b.subarray(i,i+8192));
+  return CODEC.HEAD+'\n'+btoa(bin).replace(/.{76}/g,'$&\n')+'\n';
+}
+function decodeSave(text){ // wirft Fehler mit .code: 'format' | 'tampered'
+  text=String(text).replace(/^﻿/,'');const nl=text.indexOf('\n');
+  const fail=c=>{const e=new Error(c);e.code=c;return e};
+  if(nl<0||text.slice(0,nl).trim()!==CODEC.HEAD) throw fail('format');
+  let bin;try{bin=atob(text.slice(nl+1).replace(/\s+/g,''))}catch(e){throw fail('tampered')}
+  const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i);
+  const k=_ks(b.length);for(let i=0;i<b.length;i++) b[i]^=k[i];
+  let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){throw fail('tampered')}
+  const p=txt.indexOf('|');if(p!==16) throw fail('tampered');
+  const json=txt.slice(p+1);if(_sig(json)!==txt.slice(0,p)) throw fail('tampered');
+  try{return JSON.parse(json)}catch(e){throw fail('tampered')}
+}
+/* ===== Ende Kodierung ===== */
+function starStr(n,max=3){let s='';for(let i=0;i<max;i++) s+=i<n?'★':'<span class="off">★</span>';return `<span class="stars">${s}</span>`}
+function givenHTML(g){if(!g)return '';const s=g.neg?-1:1;if(g.w!==null&&g.n!==null) return MX(s,g.w,g.n,g.d);if(g.w!==null) return (s<0?MINUS:'')+g.w;return F(s*g.n,g.d)}
+/* ---------- HEFT ---------- */
+function heftViewAdd(locked){
+  return `<div class="card">
+   ${locked?'<p class="fb warn">🔒 Das Üben ist noch gesperrt. Schreibe zuerst die Merksätze in dein grünes Heft.</p>':''}
+   <div class="heft"><span class="ic">📗</span><div><b>Auftrag:</b> Schreibe die Merksätze und die Beispiele <b>sauber</b> in dein <b>grünes Heft</b>.<br>
+    <span class="small">Überschrift: „Brüche addieren und subtrahieren“ – mit Datum. Unterstreiche die wichtigen Wörter.</span><br>
+    <span class="en">Copy the rules and examples neatly into your green exercise book.</span></div></div>
+   <div class="merk extra"><b>1) Gleicher Nenner</b><br>Haben die Brüche den <b>gleichen Nenner</b>, addiert bzw. subtrahiert man nur die Zähler. Der Nenner bleibt.
+    <div class="ex">${F(3,7)} + ${F(2,7)} = ${Fs('3 + 2',7)} = ${F(5,7)} &nbsp;&nbsp;&nbsp; <span class="status-bad">✘ falsch: ${Fs('3 + 2','7 + 7')}</span> <span class="small">(Nenner nie addieren!)</span></div></div>
+   <div class="merk"><b>2) Addieren und Subtrahieren von Brüchen</b> <span class="small">(verschiedene Nenner)</span><br>
+    1. Bringe die Brüche auf einen <b>gemeinsamen Nenner</b>.<br>2. Schreibe mit einem <b>gemeinsamen Bruchstrich</b>.<br>3. <b>Addiere bzw. subtrahiere im Zähler</b>.
+    <div class="ex">${F(1,4)} + ${F(1,6)} = ${F(3,12)} + ${F(2,12)} = ${Fs('3 + 2',12)} = ${F(5,12)}</div>
+    <div class="ex">${F(-5,12)} + ${F(1,8)} = ${F(-10,24)} + ${F(3,24)} = ${Fs(MINUS+'10 + 3',24)} = ${Fs(MINUS+'7',24)} = ${F(-7,24)}</div></div>
+   <div class="merk extra"><b>3) Gemischte Zahlen</b><br>Ganze + Ganze und Brüche + Brüche. <b>Übertrag:</b> Ist der Bruch größer als 1, gib ein Ganzes zu den Ganzen.
+    <b>Entbündeln:</b> Ist der erste Bruch zu klein, nimm ein Ganzes weg und schreibe es als Bruch. <br>Oder: Erst in Brüche umwandeln, dann rechnen.
+    <div class="ex">${MX(1,1,3,4)} + ${MX(1,2,2,4)} = 3${Fs(5,4)} = 4${Fs(1,4)} &nbsp;&nbsp;&nbsp; ${MX(1,3,1,4)} ${MINUS} ${MX(1,1,3,4)} = ${MX(1,2,5,4)} ${MINUS} ${MX(1,1,3,4)} = ${MX(1,1,2,4)} = ${MX(1,1,1,2)}</div></div>
+   <div class="merk extra"><b>4) Immer vollständig kürzen! ✂️</b><br>Am Ende Zähler und Nenner durch den größten gemeinsamen Teiler teilen.
+    <div class="ex">${F(1,6)} + ${F(1,3)} = ${F(1,6)} + ${F(2,6)} = ${Fs(3,6)} = ${F(1,2)}</div></div>
+   <div class="merk" style="background:#fff;border-color:#9fb1c7"><b>Vorzeichen</b>: &nbsp; + (+a) = + a &nbsp;|&nbsp; − (−a) = + a &nbsp;|&nbsp; + (−a) = − a &nbsp;|&nbsp; − (+a) = − a</div>
+   <p class="vocab"><span><b>Zähler</b> = numerator (oben)</span><span><b>Nenner</b> = denominator (unten)</span><span><b>gemeinsamer Nenner / Hauptnenner</b> = common denominator</span><span><b>erweitern</b> = expand</span><span><b>kürzen</b> = simplify</span><span><b>gemischte Zahl</b> = mixed number</span></p>
+   <label class="heftcheck"><input type="checkbox" ${S.t.add.heft?'checked':''} onchange="setHeft('add',this.checked)"> Ich habe alle Merksätze in mein grünes Heft geschrieben. ✏️</label>
+   <p style="margin-top:12px"><button class="btn addb" ${S.t.add.heft?'':'disabled'} onclick="setSub('add','practice')">Weiter zum Üben ⭐ →</button></p></div>`;
+}
+/* ---------- HEFT ---------- */
+function heftViewMD(t,locked){
+  const T=S.t[t];
+  const M = t==='mul' ? `
+   <div class="merk"><b>1) Bruch mal natürliche Zahl</b><br>
+    Ein Bruch wird <b>mit einer natürlichen Zahl multipliziert</b>, indem man den Zähler mit der natürlichen Zahl multipliziert und den Nenner beibehält.
+    <div class="ex">${F(3,5)} · 4 = ${Fs('3 · 4',5)} = ${F(12,5)}</div></div>
+   <div class="merk"><b>2) Bruch mal Bruch</b><br>
+    Zwei positive <b>Brüche werden multipliziert</b>, indem man Zähler mit Zähler und Nenner mit Nenner multipliziert.
+    <div class="ex">${F(3,4)} · ${F(5,7)} = ${Fs('3 · 5','4 · 7')} = ${F(15,28)}</div></div>
+   <p>💡 <b>Tipp:</b> Vor dem Multiplizieren kürzen! &nbsp; „<b>von</b>“ heißt „<b>mal</b>“: ${F(3,4)} von 20 € = ${F(3,4)} · 20 € = 15 €</p>`
+  : `
+   <div class="merk"><b>1) Bruch geteilt durch natürliche Zahl</b><br>
+    Ein Bruch wird <b>durch eine natürliche Zahl dividiert</b>, indem man den Nenner mit der Zahl multipliziert und den Zähler beibehält.
+    <div class="ex">${F(3,5)} : 4 = ${Fs(3,'5 · 4')} = ${F(3,20)}</div>
+    Falls der Zähler durch die Zahl teilbar ist, kann man auch ihn durch die Zahl dividieren und den Nenner beibehalten.</div>
+   <div class="merk"><b>2) Geteilt durch einen Bruch</b><br>
+    Man <b>dividiert durch einen Bruch</b>, indem man mit dem <b>Kehrbruch</b> multipliziert.
+    <div class="ex">${F(2,3)} : ${F(5,4)} = ${F(2,3)} · ${F(4,5)} = ${F(8,15)}</div>
+    <b>Kehrbruch:</b> Zähler und Nenner vertauschen. &nbsp; ${F(2,3)} → ${F(3,2)}</div>`;
+  return `<div class="card">
+   ${locked?'<p class="fb warn">🔒 Das Üben ist noch gesperrt. Schreibe zuerst die Merksätze in dein grünes Heft.</p>':''}
+   <div class="heft"><span class="ic">📗</span><div><b>Auftrag:</b> Schreibe die blauen Merksätze und die Beispiele <b>sauber</b> in dein <b>grünes Heft</b>.<br>
+   <span class="small">Überschrift: „${t==='mul'?'Brüche multiplizieren':'Brüche dividieren'}“ – mit Datum. Unterstreiche die wichtigen Wörter.</span><br>
+   <span class="en">Copy the blue rules and examples neatly into your green exercise book.</span></div></div>
+   ${M}
+   <div class="merk" style="background:#fff;border-color:#9fb1c7"><b>Vorzeichen</b> <span class="small">(für später, mit Minus)</span>:
+     &nbsp; + · + = + &nbsp; | &nbsp; − · − = + &nbsp; | &nbsp; + · − = − &nbsp; | &nbsp; − · + = − &nbsp; <span class="small">(bei : genauso)</span></div>
+   <p class="vocab"><span><b>Zähler</b> = numerator (oben)</span><span><b>Nenner</b> = denominator (unten)</span><span><b>kürzen</b> = simplify</span>${t==='div'?'<span><b>Kehrbruch</b> = reciprocal</span><span><b>dividieren</b> = teilen</span>':'<span><b>multiplizieren</b> = mal nehmen</span>'}</p>
+   <label class="heftcheck"><input type="checkbox" ${T.heft?'checked':''} onchange="setHeft('${t}',this.checked)"> Ich habe beide Merksätze in mein grünes Heft geschrieben. ✏️</label>
+   <p style="margin-top:12px"><button class="btn ${t}b" ${T.heft?'':'disabled'} onclick="setSub('${t}','practice')">Weiter zum Üben ⭐ →</button></p></div>`;
+}
+function setHeft(t,v){S.t[t].heft=v;save();render()}
+/* =========================================================
+   EXPLORE (sliders + pictures)
+   ========================================================= */
+const C={o:'#f4a261',oD:'#d1495b',b:'#7fb7e6',bD:'#1f66a8',g:'#9bd59b',line:'#5d6b7e',white:'#fff',x:'#e6e9ee'};
+function slicePath(cx,cy,r,a0,a1){const x0=cx+r*Math.sin(a0),y0=cy-r*Math.cos(a0),x1=cx+r*Math.sin(a1),y1=cy-r*Math.cos(a1);const L=(a1-a0)>Math.PI?1:0;
+  return `M${cx},${cy} L${x0.toFixed(2)},${y0.toFixed(2)} A${r},${r} 0 ${L} 1 ${x1.toFixed(2)},${y1.toFixed(2)} Z`}
+function pie(cx,cy,r,parts,fill,stroke='#5d6b7e',sw=1.5){
+  if(parts===1) return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill(0)}" stroke="${stroke}" stroke-width="${sw}"/>`;
+  let s='';for(let i=0;i<parts;i++){const a0=i*2*Math.PI/parts,a1=(i+1)*2*Math.PI/parts;s+=`<path d="${slicePath(cx,cy,r,a0,a1)}" fill="${fill(i)}" stroke="${stroke}" stroke-width="${sw}"/>`}return s}
+function slider(id,label,min,max,val){return `<div class="sl"><div class="row"><span>${label}</span><span id="${id}-v">${val}</span></div><input type="range" id="${id}" min="${min}" max="${max}" value="${val}"></div>`}
+function chal(t,id,text){const ok=S.t[t].bonus[id];return `<div id="ch-${id}" class="${ok?'done':''}">${ok?'✅':'🎯'} ${text} ${ok?`(+${BONUS_PER}⭐)`:`<span class="small">(+${BONUS_PER}⭐)</span>`}</div>`}
+function winChal(t,id){if(S.t[t].bonus[id])return;S.t[t].bonus[id]=true;save();renderBar();
+  const el=document.getElementById('ch-'+id);if(el){el.className='done';el.innerHTML=el.innerHTML.replace('🎯','✅')}toast(`🎯 Challenge geschafft! +${BONUS_PER} ⭐`)}
+
+function exploreViewMD(t){
+  if(t==='mul') return `
+  <div class="card"><h2>🍕 A) Zahl · Bruch: Pizza-Stücke sammeln</h2>
+   <p>Justus lädt Freunde ein. Jeder isst ${F(3,4)} Pizza. Wie viele Pizzen braucht er? Bewege die Regler!</p>
+   <div class="widget"><div>${slider('mA-n','Anzahl (Zahl)',1,6,S.ex.mulA.n)}${slider('mA-a','Zähler',1,S.ex.mulA.b,S.ex.mulA.a)}${slider('mA-b','Nenner (Stücke pro Pizza)',2,8,S.ex.mulA.b)}
+     <div class="chal">${chal('mul','mA1',`Stelle ${Fs(3,8)} · 4 ein. Wie viele Stücke sind es?`)}${chal('mul','mA2','Finde eine Einstellung: Ergebnis genau <b>2 ganze</b> Pizzen.')}</div></div>
+    <div><div class="viz" id="mA-viz"></div><div class="eq" id="mA-eq"></div><div class="explain" id="mA-ex"></div></div></div></div>
+  <div class="card"><h2>🌱 B) Bruch · Bruch: Anteil von einem Anteil</h2>
+   <p>Im Schulgarten: Auf einem Teil der Fläche wachsen Pflanzen (orange). <b>Davon</b> ist ein Teil mit Erdbeeren (blau). Welcher Anteil vom <b>ganzen</b> Garten ist blau?</p>
+   <div class="widget"><div>${slider('mB-c','Zähler 1. Bruch (orange)',1,S.ex.mulB.d,S.ex.mulB.c)}${slider('mB-d','Nenner 1. Bruch (Spalten)',2,6,S.ex.mulB.d)}
+     ${slider('mB-a','Zähler 2. Bruch (blau)',1,S.ex.mulB.b,S.ex.mulB.a)}${slider('mB-b','Nenner 2. Bruch (Zeilen)',2,6,S.ex.mulB.b)}
+     <div class="chal">${chal('mul','mB1',`Zeige ${Fs(2,3)} von ${Fs(3,4)}.`)}${chal('mul','mB2',`Finde eine Einstellung mit Ergebnis genau ${Fs(1,6)}.`)}</div></div>
+    <div><div class="viz" id="mB-viz"></div><div class="eq" id="mB-eq"></div><div class="explain" id="mB-ex"></div></div></div></div>
+  <div class="card" style="text-align:center"><button class="btn mulb" onclick="setSub('mul','heft')">Verstanden! Weiter zum Merksatz ✏️ →</button></div>`;
+  return `
+  <div class="card"><h2>🍕 A) Bruch : Zahl – Stücke noch kleiner schneiden</h2>
+   <p>Es ist noch ein Teil Pizza übrig. Mehrere Katzen teilen den Rest gerecht. Wie viel von der <b>ganzen</b> Pizza bekommt eine Katze?</p>
+   <div class="widget"><div>${slider('dA-a','Zähler (übrige Stücke)',1,S.ex.divA.b,S.ex.divA.a)}${slider('dA-b','Nenner (Stücke pro Pizza)',2,8,S.ex.divA.b)}${slider('dA-n','Teilen durch (Katzen)',1,5,S.ex.divA.n)}
+     <div class="chal">${chal('div','dA1',`Zeige ${Fs(3,4)} : 2.`)}${chal('div','dA2',`Finde eine Einstellung mit Ergebnis genau ${Fs(1,10)}.`)}</div></div>
+    <div><div class="viz" id="dA-viz"></div><div class="eq" id="dA-eq"></div><div class="explain" id="dA-ex"></div></div></div></div>
+  <div class="card"><h2>🧴 B) Bruch : Bruch – Wie oft passt es hinein?</h2>
+   <p>Eine Gießkanne hat Wasser (grün). Wir füllen es in Flaschen (blau). <b>Wie viele Flaschen</b> kann man füllen?</p>
+   <div class="widget"><div>${slider('dB-p','Wasser: Zähler',1,4*S.ex.divB.q,S.ex.divB.p)}${slider('dB-q','Wasser: Nenner',1,6,S.ex.divB.q)}
+     ${slider('dB-r','Flasche: Zähler',1,2*S.ex.divB.s,S.ex.divB.r)}${slider('dB-s','Flasche: Nenner',1,6,S.ex.divB.s)}
+     <div class="chal">${chal('div','dB1',`Wie oft passt ${Fs(1,4)} in ${Fs(3,2)}? Stelle es ein.`)}${chal('div','dB2','Finde eine Einstellung: es passen genau <b>4</b> Flaschen, die Flasche ist <b>ein Bruch</b> (keine ganze Zahl).')}</div></div>
+    <div><div class="viz" id="dB-viz"></div><div class="eq" id="dB-eq"></div><div class="explain" id="dB-ex"></div></div></div></div>
+  <div class="card"><h2>🔄 C) Der Kehrbruch</h2>
+   <p>Teilen durch einen Bruch = mal den <b>Kehrbruch</b>. Tippe auf den Bruch: Zähler und Nenner tauschen!</p>
+   <div class="flipcard"><span class="flipbox" id="flipA" onclick="flip()">${Fs(2,3)}</span> <span>→ Kehrbruch:</span> <span class="flipbox" id="flipB">?</span>
+   <button class="btn ghost" onclick="newFlip()">Neuer Bruch</button></div>
+   <p class="small" id="flipEx"></p></div>
+  <div class="card" style="text-align:center"><button class="btn divb" onclick="setSub('div','heft')">Verstanden! Weiter zum Merksatz ✏️ →</button></div>`;
+}
+let flipF=[2,3];
+function flip(){const b=document.getElementById('flipB');const a=document.getElementById('flipA');a.classList.add('spin');setTimeout(()=>a.classList.remove('spin'),500);
+  b.innerHTML=F(flipF[1],flipF[0]);document.getElementById('flipEx').innerHTML=`Probe: ${F(flipF)} · ${F(flipF[1],flipF[0])} = ${Fs(flipF[0]*flipF[1],flipF[1]*flipF[0])} = 1`}
+function newFlip(){let a,b;do{b=ri(2,9);a=coprime(b,b+4)}while(a===b);flipF=[a,b];document.getElementById('flipA').innerHTML=F(a,b);document.getElementById('flipB').innerHTML='?';document.getElementById('flipEx').innerHTML=''}
+
+function bindSliders(prefix,obj,keys,draw,constrain){
+  keys.forEach(k=>{const el=document.getElementById(prefix+'-'+k);if(!el)return;el.oninput=()=>{obj[k]=+el.value;constrain&&constrain();sync();draw();save()}});
+  function sync(){keys.forEach(k=>{const el=document.getElementById(prefix+'-'+k);if(!el)return;el.value=obj[k];document.getElementById(prefix+'-'+k+'-v').textContent=obj[k]})}
+  constrain&&constrain();sync();draw();
+  return sync;
+}
+function initExploreMD(t){
+  if(t==='mul'){
+    const A=S.ex.mulA;
+    bindSliders('mA',A,['n','a','b'],drawMulA,()=>{document.getElementById('mA-a').max=A.b;if(A.a>A.b)A.a=A.b});
+    const B=S.ex.mulB;
+    bindSliders('mB',B,['c','d','a','b'],drawMulB,()=>{document.getElementById('mB-c').max=B.d;document.getElementById('mB-a').max=B.b;if(B.c>B.d)B.c=B.d;if(B.a>B.b)B.a=B.b});
+  } else {
+    const A=S.ex.divA;
+    bindSliders('dA',A,['a','b','n'],drawDivA,()=>{document.getElementById('dA-a').max=A.b;if(A.a>A.b)A.a=A.b});
+    const B=S.ex.divB;
+    bindSliders('dB',B,['p','q','r','s'],drawDivB,()=>{document.getElementById('dB-p').max=4*B.q;document.getElementById('dB-r').max=2*B.s;if(B.p>4*B.q)B.p=4*B.q;if(B.r>2*B.s)B.r=2*B.s});
+  }
+}
+function drawMulA(){
+  const {n,a,b}=S.ex.mulA; const r=34, sp=84;
+  const total=n*a, circles=Math.max(1,Math.ceil(total/b));
+  const W=Math.max(n,circles)*sp+20, H=230;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}"><text x="10" y="16" font-size="13" fill="#5d6b7e" font-weight="700">${n} Pizzen mit je ${a}/${b}:</text>`;
+  for(let i=0;i<n;i++) s+=pie(14+r+i*sp,62,r,b,j=>j<a?C.o:C.white);
+  s+=`<text x="10" y="128" font-size="13" fill="#5d6b7e" font-weight="700">Zusammengelegt: ${total} Stücke (je 1/${b})</text>`;
+  let left=total; for(let i=0;i<circles;i++){const k=Math.min(b,left);left-=k;s+=pie(14+r+i*sp,178,r,b,j=>j<k?C.oD:C.white)}
+  s+='</svg>';
+  document.getElementById('mA-viz').innerHTML=s;
+  const red=R(total,b);
+  document.getElementById('mA-eq').innerHTML=`${n} · ${Fs(a,b)} = ${Fs(n+' · '+a,b)} = ${Fs(total,b)}${G(total,b)>1&&red[1]!==1?' = '+F(red):red[1]===1&&b!==1?' = '+red[0]:''}`;
+  const w=Math.floor(total/b),rest=total%b;
+  document.getElementById('mA-ex').innerHTML=`Nur der <b>Zähler</b> wird mal ${n} genommen. Die Stücke bleiben gleich groß (Nenner bleibt ${b}).<br>Das sind ${w} ganze Pizza${w===1?'':'s'}${rest?` und noch ${rest} Stück${rest>1?'e':''}`:''}.`;
+  if(n===4&&a===3&&b===8) winChal('mul','mA1');
+  if(total===2*b) winChal('mul','mA2');
+}
+function drawMulB(){
+  const {a,b,c,d}=S.ex.mulB; const W=360,H=240,x0=20,y0=20,w=320,h=200,cw=w/d,rh=h/b;
+  let s=`<svg viewBox="0 0 ${W} ${H+10}" width="${W}">`;
+  for(let i=0;i<d;i++)for(let j=0;j<b;j++){let f=C.white;if(i<c)f='#fbd3b6';if(i<c&&j<a)f=C.bD;
+    s+=`<rect x="${x0+i*cw}" y="${y0+j*rh}" width="${cw}" height="${rh}" fill="${f}" stroke="#8a98ab" stroke-width="1"/>`}
+  s+=`<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="none" stroke="#1f2a3a" stroke-width="3"/>`;
+  s+=`<rect x="${x0}" y="${y0-12}" width="${c*cw}" height="8" fill="${C.o}"/><text x="${x0+c*cw+4}" y="${y0-4}" font-size="12" fill="#c0581f" font-weight="700">${c}/${d}</text>`;
+  s+=`<rect x="${x0-14}" y="${y0}" width="8" height="${a*rh}" fill="${C.bD}"/>`;
+  s+='</svg>';
+  document.getElementById('mB-viz').innerHTML=s;
+  const red=R(a*c,b*d);
+  document.getElementById('mB-eq').innerHTML=`${Fs(a,b)} von ${Fs(c,d)} = ${Fs(a,b)} · ${Fs(c,d)} = ${Fs(a+' · '+c,b+' · '+d)} = ${Fs(a*c,b*d)}${G(a*c,b*d)>1?' = '+F(red):''}`;
+  document.getElementById('mB-ex').innerHTML=`Blau sind <b>${a*c}</b> Kästchen (Zähler · Zähler). Insgesamt gibt es <b>${b*d}</b> Kästchen (Nenner · Nenner).`;
+  if(a===2&&b===3&&c===3&&d===4) winChal('mul','mB1');
+  if(6*a*c===b*d) winChal('mul','mB2');
+}
+function drawDivA(){
+  const {a,b,n}=S.ex.divA; const r=80;
+  let s=`<svg viewBox="0 0 470 200" width="470">`;
+  s+=pie(100,100,r,b,j=>j<a?C.o:C.white,'#5d6b7e',2);
+  s+=`<text x="100" y="196" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2a3a">${a}/${b} der Pizza</text>`;
+  s+=`<line x1="195" y1="100" x2="265" y2="100" stroke="#d1495b" stroke-width="3" marker-end="url(#ar)"/><text x="230" y="90" text-anchor="middle" font-size="16" font-weight="800" fill="#d1495b">: ${n}</text>`;
+  s+=`<defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d1495b"/></marker></defs>`;
+  const parts=b*n;
+  s+=pie(370,100,r,parts,j=>{const sl=Math.floor(j/n);if(sl<a) return (j%n===0)?C.oD:'#fbd3b6';return C.white},'#c9a48e',1);
+  // main slice lines on top
+  for(let i=0;i<b;i++){const an=i*2*Math.PI/b;s+=`<line x1="370" y1="100" x2="${370+r*Math.sin(an)}" y2="${100-r*Math.cos(an)}" stroke="#5d6b7e" stroke-width="2"/>`}
+  s+=`<circle cx="370" cy="100" r="${r}" fill="none" stroke="#5d6b7e" stroke-width="2"/>`;
+  s+=`<text x="370" y="196" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2a3a">1 Katze: ${a}/${b*n}</text></svg>`;
+  document.getElementById('dA-viz').innerHTML=s;
+  const red=R(a,b*n);
+  document.getElementById('dA-eq').innerHTML=`${Fs(a,b)} : ${n} = ${Fs(a,b+' · '+n)} = ${Fs(a,b*n)}${G(a,b*n)>1?' = '+F(red):''}`;
+  document.getElementById('dA-ex').innerHTML=n===1?'Durch 1 teilen ändert nichts.':`Jedes Stück wird in ${n} kleine Stücke geschnitten. Die Pizza hat jetzt ${b*n} Stücke (Nenner · ${n}). Eine Katze bekommt ${a} davon (dunkel). Der <b>Zähler bleibt</b>.`;
+  if(a===3&&b===4&&n===2) winChal('div','dA1');
+  if(10*a===b*n) winChal('div','dA2');
+}
+function drawDivB(){
+  const {p,q,r,s:sd}=S.ex.divB; const V=p/q, f=r/sd; const cnt=V/f;
+  const maxU=Math.max(1,Math.ceil(Math.max(V,f)-1e-9)); const x0=20,W=600,unit=(W-40)/maxU;
+  let svg=`<svg viewBox="0 0 ${W} 170" width="${W}">`;
+  // scale
+  for(let k=0;k<=maxU;k++){svg+=`<line x1="${x0+k*unit}" y1="20" x2="${x0+k*unit}" y2="150" stroke="#cbd5e1" stroke-dasharray="3 3"/><text x="${x0+k*unit}" y="164" text-anchor="middle" font-size="12" fill="#5d6b7e">${k} l</text>`}
+  svg+=`<rect x="${x0}" y="22" width="${V*unit}" height="40" rx="4" fill="${C.g}" stroke="#2e8b57" stroke-width="2"/><text x="${x0+6}" y="47" font-size="13" font-weight="700" fill="#1f5c38">Wasser ${p}/${q} l</text>`;
+  const full=Math.floor(cnt+1e-9); const restFrac=cnt-full;
+  for(let i=0;i<full&&i<60;i++){svg+=`<rect x="${x0+i*f*unit}" y="80" width="${f*unit}" height="40" fill="${i%2?C.b:'#a9cff0'}" stroke="${C.bD}" stroke-width="1.5"/>`;
+    if(f*unit>14) svg+=`<text x="${x0+(i+.5)*f*unit}" y="105" text-anchor="middle" font-size="12" font-weight="700" fill="#123">${i+1}</text>`}
+  if(restFrac>1e-9){svg+=`<rect x="${x0+full*f*unit}" y="80" width="${f*unit}" height="40" fill="none" stroke="${C.bD}" stroke-dasharray="4 3" stroke-width="1.5"/><rect x="${x0+full*f*unit}" y="80" width="${restFrac*f*unit}" height="40" fill="#ffd7a8" stroke="#d1495b" stroke-width="1.5"/>`}
+  svg+=`<text x="${x0}" y="140" font-size="12" fill="#1f66a8" font-weight="700">Flasche: ${r}/${sd} l</text></svg>`;
+  document.getElementById('dB-viz').innerHTML=svg;
+  const res=R(p*sd,q*r);
+  const red=G(p*sd,q*r)>1?' = '+F(res):'';
+  document.getElementById('dB-eq').innerHTML=`${F(p,q)} : ${F(r,sd)} = ${F(p,q)} · ${F(sd,r)} = ${Fs(p*sd,q*r)}${red}`;
+  const rest=R(p*sd-full*q*r,q*r);
+  document.getElementById('dB-ex').innerHTML=`Es passen <b>${full}</b> volle Flasche${full===1?'':'n'}${restFrac>1e-9?` und noch <b>${F(rest)}</b> von einer Flasche (orange)`:''}.<br>Teilen durch ${F(r,sd)} ist dasselbe wie mal ${F(sd,r)} (Kehrbruch).`;
+  if(p*4===6*q&&r*4===sd) winChal('div','dB1');
+  if(p*sd===4*q*r&&R(r,sd)[1]!==1) winChal('div','dB2');
+}
+function crossSlice(cx,cy,r,parts,i){const a=(i+.5)*2*Math.PI/parts;const x=cx+r*.62*Math.sin(a),y=cy-r*.62*Math.cos(a);return `<text x="${x}" y="${y+5}" text-anchor="middle" font-size="16" font-weight="900" fill="#9b2323">✕</text>`}
+function opBtns(w){const o=S.ex[w].op;return `<div class="opbtns"><button class="${o==='+'?'on':''}" onclick="setOp('${w}','+')">+ plus</button><button class="${o==='−'?'on':''}" onclick="setOp('${w}','−')">− minus</button></div>`}
+function setOp(w,o){S.ex[w].op=o;save();const y=window.scrollY;render();window.scrollTo(0,y)}
+function exploreViewAdd(){
+  const E=S.ex;
+  return `
+  <div class="card"><h2>🍕 A) Gleicher Nenner: Stücke zählen</h2>
+   <p>Beide Brüche haben <b>gleich große Stücke</b> (gleicher Nenner). Dann zählt man nur die Stücke zusammen – oder nimmt welche weg.</p>
+   <div class="widget"><div>${opBtns('A')}${slider('A-a','1. Zähler (orange)',1,E.A.b,E.A.a)}${slider('A-c','2. Zähler (blau)',1,E.A.b,E.A.c)}${slider('A-b','Nenner (Stücke pro Pizza)',2,10,E.A.b)}
+    <div class="chal">${chal('add','A1',`Stelle ${Fs(3,8)} + ${Fs(5,8)} ein. Was kommt heraus?`)}${chal('add','A2',`Finde eine <b>Minus</b>-Aufgabe mit Ergebnis ${Fs(1,2)}.`)}</div></div>
+    <div><div class="viz" id="A-viz"></div><div class="eq" id="A-eq"></div><div class="explain" id="A-ex"></div></div></div></div>
+  <div class="card"><h2>📏 B) Verschiedene Nenner: gleich große Stücke finden</h2>
+   <p>${Fs(1,2)} + ${Fs(1,3)}: Die Stücke sind <b>verschieden groß</b>. Man kann sie nicht einfach zählen! Suche einen <b>gemeinsamen Nenner</b>: Schneide beide Streifen in gleich große Stücke.</p>
+   <div class="widget"><div>${opBtns('B')}${slider('B-a','1. Zähler (orange)',1,E.B.b,E.B.a)}${slider('B-b','1. Nenner',2,8,E.B.b)}${slider('B-c','2. Zähler (blau)',1,E.B.d,E.B.c)}${slider('B-d','2. Nenner',2,8,E.B.d)}
+    ${slider('B-N','✂️ Gemeinsamer Nenner (neue Stücke)',2,64,E.B.N)}
+    <div class="chal">${chal('add','B1',`Finde den <b>kleinsten</b> gemeinsamen Nenner für ${Fs(1,4)} + ${Fs(1,6)}.`)}${chal('add','B2',`Stelle ${Fs(2,3)} + ${Fs(1,5)} ein und finde einen passenden gemeinsamen Nenner.`)}</div></div>
+    <div><div class="viz" id="B-viz"></div><div class="eq" id="B-eq"></div><div class="explain" id="B-ex"></div></div></div></div>
+  <div class="card"><h2>🍕🍕 C) Gemischte Zahlen: Ganze und Stücke</h2>
+   <p>Gemischte Zahlen haben <b>Ganze</b> und einen <b>Bruch</b>. Rechne Ganze mit Ganzen und Stücke mit Stücken. Achtung: <b>Übertrag</b> und <b>Entbündeln</b>!</p>
+   <div class="widget"><div>${opBtns('C')}${slider('C-w1','1. Zahl: Ganze',0,3,E.C.w1)}${slider('C-a','1. Zahl: Zähler',0,E.C.b-1,E.C.a)}${slider('C-w2','2. Zahl: Ganze',0,3,E.C.w2)}${slider('C-c','2. Zahl: Zähler',0,E.C.b-1,E.C.c)}${slider('C-b','Nenner',2,8,E.C.b)}
+    <div class="chal">${chal('add','C1','Finde eine <b>Plus</b>-Aufgabe mit <b>Übertrag</b>.')}${chal('add','C2','Finde eine <b>Minus</b>-Aufgabe, bei der du <b>entbündeln</b> musst.')}</div></div>
+    <div><div class="viz" id="C-viz"></div><div class="eq" id="C-eq"></div><div class="explain" id="C-ex"></div></div></div></div>
+  <div class="card"><h2>✂️ D) Kürzen: gleicher Wert, weniger Stücke</h2>
+   <p>Beim <b>Kürzen</b> werden Stücke zusammengelegt. Der Wert bleibt gleich – der Bruch wird einfacher. <b>Jedes Ergebnis muss vollständig gekürzt sein!</b></p>
+   <div class="widget"><div>${slider('D-n','Zähler',1,E.D.d,E.D.n)}${slider('D-d','Nenner',2,24,E.D.d)}
+    <div class="chal">${chal('add','D1',`Finde einen Bruch mit Nenner 12, der gekürzt ${Fs(3,4)} ergibt.`)}${chal('add','D2','Finde einen Bruch, den man durch <b>5</b> kürzen kann.')}</div></div>
+    <div><div class="viz" id="D-viz"></div><div class="eq" id="D-eq"></div><div class="explain" id="D-ex"></div></div></div></div>
+  <div class="card" style="text-align:center"><button class="btn addb" onclick="setSub('add','heft')">Verstanden! Weiter zum Merksatz ✏️ →</button></div>`;
+}
+function bind(prefix,obj,keys,draw,constrain){
+  const sync=()=>keys.forEach(k=>{const el=document.getElementById(prefix+'-'+k);if(!el)return;el.value=obj[k];document.getElementById(prefix+'-'+k+'-v').textContent=obj[k]});
+  keys.forEach(k=>{const el=document.getElementById(prefix+'-'+k);if(!el)return;el.oninput=()=>{obj[k]=+el.value;constrain&&constrain();sync();draw();save()}});
+  constrain&&constrain();sync();draw();
+}
+const $=id=>document.getElementById(id);
+function initExploreAdd(){
+  const A=S.ex.A,B=S.ex.B,Cc=S.ex.C,D=S.ex.D;
+  bind('A',A,['a','c','b'],drawA,()=>{$('A-a').max=A.b;$('A-c').max=A.b;if(A.a>A.b)A.a=A.b;if(A.c>A.b)A.c=A.b;if(A.op==='−'&&A.c>A.a)A.c=A.a;if(A.op==='−')$('A-c').max=A.a});
+  bind('B',B,['a','b','c','d','N'],drawB,()=>{$('B-a').max=B.b-1;$('B-c').max=B.d-1;if(B.a>=B.b)B.a=B.b-1;if(B.c>=B.d)B.c=B.d-1;$('B-N').max=B.b*B.d;if(B.N>B.b*B.d)B.N=B.b*B.d});
+  bind('C',Cc,['w1','a','w2','c','b'],drawC,()=>{$('C-a').max=Cc.b-1;$('C-c').max=Cc.b-1;if(Cc.a>=Cc.b)Cc.a=Cc.b-1;if(Cc.c>=Cc.b)Cc.c=Cc.b-1});
+  bind('D',D,['n','d'],drawD,()=>{$('D-n').max=D.d;if(D.n>D.d)D.n=D.d});
+}
+function drawA(){
+  const {a,c,b,op}=S.ex.A, r=42, plus=op==='+';
+  const tot=plus?a+c:a-c; const circ=plus?Math.max(1,Math.ceil((a+c)/b)):1;
+  const W=Math.max(470,250+circ*100);
+  let s=`<svg viewBox="0 0 ${W} 120" width="${W}">`;
+  s+=pie(50,55,r,b,j=>j<a?C.o:C.white);
+  s+=`<text x="105" y="63" font-size="26" font-weight="800" text-anchor="middle">${plus?'+':'−'}</text>`;
+  s+=pie(160,55,r,b,j=>j<c?C.b:C.white);
+  s+=`<text x="215" y="63" font-size="26" font-weight="800" text-anchor="middle">=</text>`;
+  if(plus){ for(let k=0;k<circ;k++) s+=pie(270+k*100,55,r,b,j=>{const idx=k*b+j;return idx<a?C.o:idx<a+c?C.b:C.white}); }
+  else { s+=pie(270,55,r,b,j=>j<a-c?C.o:j<a?C.x:C.white); for(let j=a-c;j<a;j++) s+=crossSlice(270,55,r,b,j); }
+  s+='</svg>'; $('A-viz').innerHTML=s;
+  const red=R(tot,b); const g=G(tot,b);
+  $('A-eq').innerHTML=`${Fs(a,b)} ${plus?'+':'−'} ${Fs(c,b)} = ${Fs(a+(plus?' + ':' − ')+c,b)} = ${tot===0?'0':Fs(tot,b)}${tot&&g>1?' = '+F(red)+' ✂️':''}${Math.abs(red[0])>red[1]&&red[1]>1?' = '+mixOf(red):''}`;
+  $('A-ex').innerHTML=`Die Stücke sind gleich groß (${b} pro Pizza). Nur die <b>Zähler</b> werden gerechnet. Der Nenner bleibt ${b}.<br><span class="wrongex">falsch: ${Fs(a+(plus?' + ':' − ')+c,b+' + '+b)}</span> – den Nenner nie addieren!`;
+  if(plus&&a===3&&c===5&&b===8) winChal('add','A1');
+  if(!plus&&tot>0&&2*tot===b) winChal('add','A2');
+}
+function drawB(){
+  const {a,b,c,d,N,op}=S.ex.B, plus=op==='+'; const W=250,x0=60,h=34;
+  const okB=N%b===0,okD=N%d===0,ok=okB&&okD;
+  const v=plus?a/b+c/d:a/b-c/d;
+  const scale=Math.max(1,Math.ceil(v-1e-9)); const SW=Math.max(x0+W*scale+30,x0+W+30);
+  let s=`<svg viewBox="0 0 ${SW} ${ok?205:135}" width="${SW}">`;
+  const bar=(y,parts,sh,col,lbl)=>{let t='';for(let i=0;i<parts;i++)t+=`<rect x="${x0+i*W/parts}" y="${y}" width="${W/parts}" height="${h}" fill="${i<sh?col:C.white}" stroke="#5d6b7e" stroke-width="1.5"/>`;
+    for(let k=1;k<N;k++)t+=`<line x1="${x0+k*W/N}" y1="${y}" x2="${x0+k*W/N}" y2="${y+h}" stroke="#d1495b" stroke-width="1" stroke-dasharray="3 2"/>`;
+    return t+`<text x="${x0-8}" y="${y+22}" text-anchor="end" font-size="13" font-weight="700">${lbl}</text>`};
+  s+=bar(10,b,a,C.o,`${a}/${b}`);
+  s+=`<text x="${x0+W+12}" y="32" font-size="16" font-weight="800" fill="${okB?'#1f9d55':'#d64545'}">${okB?'✔':'✘'}</text>`;
+  s+=bar(58,d,c,C.b,`${c}/${d}`);
+  s+=`<text x="${x0+W+12}" y="80" font-size="16" font-weight="800" fill="${okD?'#1f9d55':'#d64545'}">${okD?'✔':'✘'}</text>`;
+  s+=`<text x="${x0}" y="122" font-size="12" fill="#d1495b">rote Linien = Schnitte in ${N} gleiche Stücke</text>`;
+  if(ok){ const A=a*N/b,Cn=c*N/d, res=plus?A+Cn:A-Cn; const y=140;
+    s+=`<text x="${x0-8}" y="${y+22}" text-anchor="end" font-size="13" font-weight="700">${plus?'+':'−'}</text>`;
+    for(let k=0;k<scale;k++)for(let i=0;i<N;i++){const idx=k*N+i;let f=C.white;
+      if(plus) f=idx<A?C.o:idx<A+Cn?C.b:C.white; else f=idx<res?C.o:idx<A?C.x:C.white;
+      s+=`<rect x="${x0+k*W+i*W/N}" y="${y}" width="${W/N}" height="${h}" fill="${f}" stroke="#5d6b7e" stroke-width="1"/>`}
+  }
+  s+='</svg>'; $('B-viz').innerHTML=s;
+  if(ok){ const A=a*N/b,Cn=c*N/d,res=plus?A+Cn:A-Cn; const red=R(res,N);
+    $('B-eq').innerHTML=`${Fs(a,b)} ${plus?'+':'−'} ${Fs(c,d)} = ${Fs(A,N)} ${plus?'+':'−'} ${Fs(Cn,N)} = ${res<0?MINUS:''}${Fs(Math.abs(res),N)}${G(res,N)>1&&res!==0?' = '+F(red)+' ✂️':''}`;
+    $('B-ex').innerHTML=`<span class="status-ok">✔ ${N} passt für beide Nenner!</span> Jetzt sind alle Stücke gleich groß und man kann zählen.${N===LCM(b,d)?' <b>Das ist der kleinste gemeinsame Nenner (Hauptnenner).</b>':` Kleiner geht es auch: ${LCM(b,d)}.`}${!plus&&res<0?'<br>Ergebnis ist negativ.':''}`;
+  } else {
+    $('B-eq').innerHTML=`${Fs(a,b)} ${plus?'+':'−'} ${Fs(c,d)} = ?`;
+    $('B-ex').innerHTML=`<span class="status-bad">✘ ${N} passt nicht${!okB?` zu ${b}`:''}${!okB&&!okD?' und':''}${!okD?` zu ${d}`:''}.</span> Der gemeinsame Nenner muss durch ${b} <b>und</b> durch ${d} teilbar sein. Bewege den ✂️-Regler!`;
+  }
+  if(ok&&a===1&&b===4&&c===1&&d===6&&N===12) winChal('add','B1');
+  if(ok&&a===2&&b===3&&c===1&&d===5&&plus) winChal('add','B2');
+}
+function drawC(){
+  const {w1,a,w2,c,b,op}=S.ex.C, plus=op==='+', r=28, sp=66;
+  const v1=w1*b+a, v2=w2*b+c, res=plus?v1+v2:v1-v2;
+  let s='';const row=(y,w,fr,col,lbl)=>{let t=`<text x="8" y="${y+5}" font-size="14" font-weight="700">${lbl}</text>`;let x=105;
+    for(let i=0;i<w;i++){t+=pie(x,y,r,b,()=>col);x+=sp} if(fr>0||w===0){t+=pie(x,y,r,b,j=>j<fr?col:C.white);} return t};
+  const resW=Math.floor(Math.max(res,0)/b),resF=Math.max(res,0)%b;
+  const cols=Math.max(w1+1,w2+1,resW+1,4); const W=115+cols*sp;
+  s=`<svg viewBox="0 0 ${W} 215" width="${W}">`+row(35,w1,a,C.o,`${w1} ${a}/${b}`)+`<text x="8" y="80" font-size="18" font-weight="800">${plus?'+':'−'}</text>`+row(100,w2,c,C.b,`${w2} ${c}/${b}`);
+  if(res>=0) s+=`<line x1="8" y1="140" x2="${W-8}" y2="140" stroke="#1f2a3a" stroke-width="2"/>`+row(178,resW,resF,'#7bc6a4',`= ${resW}${resF?' '+resF+'/'+b:''}`);
+  s+='</svg>'; $('C-viz').innerHTML=s;
+  let ex='';
+  if(res<0){ $('C-eq').innerHTML='Das Ergebnis wäre negativ.'; $('C-ex').innerHTML='Wähle die erste Zahl größer als die zweite.'; return; }
+  if(plus){ ex=`Ganze: ${w1} + ${w2} = ${w1+w2}. &nbsp; Stücke: ${Fs(a,b)} + ${Fs(c,b)} = ${Fs(a+c,b)}.`;
+    if(a+c>=b) ex+=`<br><b>Übertrag!</b> ${Fs(a+c,b)} = 1${a+c-b?Fs(a+c-b,b):''} → ein Ganzes mehr: <b>${w1+w2+1}</b>${a+c-b?Fs(a+c-b,b):''}`; }
+  else { if(a<c&&w1>0) ex=`${Fs(a,b)} ist kleiner als ${Fs(c,b)} → <b>Entbündeln:</b> ${MX(1,w1,a,b)} = ${MX(1,w1-1,a+b,b)}. Dann: Ganze ${w1-1} − ${w2}, Stücke ${Fs(a+b,b)} − ${Fs(c,b)}.`;
+    else ex=`Ganze: ${w1} − ${w2} = ${w1-w2}. &nbsp; Stücke: ${Fs(a,b)} − ${Fs(c,b)} = ${Fs(a-c,b)}.`; }
+  const L1=MX(1,w1,a,b),L2=MX(1,w2,c,b);
+  $('C-eq').innerHTML=`${L1} ${plus?'+':'−'} ${L2} = ${mixOf([res,b])}`;
+  $('C-ex').innerHTML=ex+`<br><span class="small">Oder umwandeln: ${Fs(v1,b)} ${plus?'+':'−'} ${Fs(v2,b)} = ${Fs(res,b)}${G(res,b)>1&&res?' → kürzen!':''}</span>`;
+  if(plus&&a>0&&c>0&&a+c>b-1&&a+c>=b) winChal('add','C1');
+  if(!plus&&a<c&&w1>w2&&res>0) winChal('add','C2');
+}
+function drawD(){
+  const {n,d}=S.ex.D; const g=G(n,d); const [rn,rd]=R(n,d); const W=420,x0=10,h=36;
+  let s=`<svg viewBox="0 0 ${W+20} ${g>1?110:55}" width="${W+20}">`;
+  for(let i=0;i<d;i++) s+=`<rect x="${x0+i*W/d}" y="8" width="${W/d}" height="${h}" fill="${i<n?C.o:C.white}" stroke="#5d6b7e" stroke-width="1.2"/>`;
+  if(g>1) for(let i=0;i<rd;i++) s+=`<rect x="${x0+i*W/rd}" y="62" width="${W/rd}" height="${h}" fill="${i<rn?'#7bc6a4':C.white}" stroke="#1f2a3a" stroke-width="2"/>`;
+  s+='</svg>'; $('D-viz').innerHTML=s;
+  $('D-eq').innerHTML=g>1?`${Fs(n,d)} = ${Fs(n+' : '+g,d+' : '+g)} = ${F(rn,rd)} ✂️`:`${Fs(n,d)} = ${F(rn,rd)}`;
+  $('D-ex').innerHTML=g>1?`Je <b>${g}</b> Stücke werden zu einem großen Stück zusammengelegt. Größter gemeinsamer Teiler: ${g}.`:(d===n?'Das ist ein Ganzes.':'Dieser Bruch ist schon <b>vollständig gekürzt</b>. Zähler und Nenner haben keinen gemeinsamen Teiler (außer 1).');
+  if(d===12&&n===9) winChal('add','D1');
+  if(g%5===0) winChal('add','D2');
+}
+/* =========================================================
+   GEMEINSAMER TRAINER: Themen, Zustand, Ansichten
+   ========================================================= */
+const LV={add:ADD,mul:MUL,div:DIV};
+const QPL=5, BONUS_PER=2;
+const NCHAL={add:8,mul:4,div:4};
+const TOPICS=['add','mul','div'];
+const TICON={add:'➕➖',mul:'✖️',div:'➗'};
+const TNAME={add:'Brüche addieren und subtrahieren',mul:'Brüche multiplizieren',div:'Brüche dividieren'};
+const TSHORT={add:'Addieren & Subtrahieren',mul:'Multiplizieren',div:'Dividieren'};
+const KEY='bruchtrainer_alle_v1';
+const APP_ID='bruch-trainer';
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const newUid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
+const drafts={};
+
+function freshTopic(t){return {heft:false,bonus:{},levels:LV[t].map(()=>({qs:null,res:null,seed:null,best:0,errors:0,kv:0,rounds:0}))}}
+function defaultEx(){return {A:{a:3,c:2,b:7,op:'+'},B:{a:1,b:2,c:1,d:3,N:4,op:'+'},C:{w1:1,a:1,w2:1,c:2,b:4,op:'+'},D:{n:6,d:8},
+  mulA:{n:3,a:2,b:5},mulB:{a:2,b:3,c:4,d:5},divA:{a:3,b:5,n:2},divB:{p:2,q:1,r:1,s:3}}}
+function defaultS(){return {name:'',cls:'',uid:newUid(),lastSaved:null,view:'home',sub:{add:'explore',mul:'explore',div:'explore'},
+  open:{add:null,mul:null,div:null},t:{add:freshTopic('add'),mul:freshTopic('mul'),div:freshTopic('div')},ex:defaultEx()}}
+
+/* Aufgaben werden aus einer Zufallszahl (seed) erzeugt. So muss man sie nicht speichern:
+   aus dem gleichen seed entstehen wieder genau die gleichen Aufgaben (auch auf einem anderen iPad). */
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeQs(t,li,seed){const L=LV[t][li];const orig=Math.random;Math.random=mulberry(seed);
+  try{return L.genAll?L.genAll():Array.from({length:QPL},(_,i)=>L.gen(i))}finally{Math.random=orig}}
+function genLevel(t,li){const lv=S.t[t].levels[li];lv.seed=Math.floor(Math.random()*2147483646)+1;lv.qs=makeQs(t,li,lv.seed);
+  lv.res=lv.qs.map(()=>({tries:0,kvUsed:false,done:false,stars:0,msg:'',kind:'',given:null}));
+  for(const k in drafts) if(k.startsWith(t+'-'+li+'-')) delete drafts[k];}
+function normalize(o){
+  const d=defaultS(); if(!o||typeof o!=='object') return d;
+  const s=Object.assign(d,o);
+  s.sub=Object.assign(defaultS().sub,o.sub||{}); s.open=Object.assign({add:null,mul:null,div:null},o.open||{});
+  s.ex=Object.assign(defaultEx(),o.ex||{});
+  const ot=o.t||{}; s.t={};
+  TOPICS.forEach(t=>{const f=freshTopic(t),x=ot[t]||{};
+    s.t[t]={heft:!!x.heft,bonus:x.bonus||{},levels:f.levels.map((l,i)=>Object.assign(l,(x.levels||[])[i]||{}))};
+    s.t[t].levels.forEach((lv,li)=>{
+      if(lv.res&&!lv.qs&&lv.seed) lv.qs=makeQs(t,li,lv.seed);
+      if(lv.res&&!lv.qs) lv.res=null;            // Runde ohne Aufgaben kann nicht angezeigt werden
+      if(lv.qs&&!lv.res) lv.qs=null;});});
+  if(!s.uid) s.uid=newUid();
+  return s;
+}
+/* Stand zum Speichern: ohne Aufgaben-Texte (außer bei alten Runden ohne seed); für den Server ohne Bildschirm-Zustand */
+function packState(forServer){
+  const o=JSON.parse(JSON.stringify(S,(k,v)=>k==='qs'?undefined:v));
+  TOPICS.forEach(t=>S.t[t].levels.forEach((lv,li)=>{if(lv.qs&&!lv.seed) o.t[t].levels[li].qs=lv.qs;}));
+  if(forServer){['view','sub','open','lastSaved','ex','uid'].forEach(k=>delete o[k]);
+    TOPICS.forEach(t=>o.t[t].levels.forEach(lv=>{if(lv.res) lv.res.forEach(r=>{delete r.msg;delete r.kind;});}));}
+  return o;
+}
+/* Alter Stand von den einzelnen Trainern (gleiche Website) übernehmen */
+function migrateOld(){
+  let a=null,m=null;
+  try{a=JSON.parse(localStorage.getItem('bruchtrainer_addsub_v1'))}catch(e){}
+  try{m=JSON.parse(localStorage.getItem('bruchtrainer_muldiv_v1'))}catch(e){}
+  if(!(a&&a.T)&&!(m&&m.t)) return null;
+  const o={name:(m&&m.name)||(a&&a.name)||'',cls:(m&&m.cls)||(a&&a.cls)||'',t:{},ex:Object.assign({},(a&&a.ex)||{},(m&&m.ex)||{})};
+  if(a&&a.T) o.t.add=a.T; if(m&&m.t){o.t.mul=m.t.mul;o.t.div=m.t.div;}
+  return o;
+}
+let S;
+(function(){let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!o) o=migrateOld(); S=normalize(o);})();
+function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(packState(false)))}catch(e){}}
+function save(){persistLocal();Cloud.changed();}
+
+/* ---------- Zählen ---------- */
+const lvCur=lv=>lv.res?lv.res.reduce((s,r)=>s+r.stars,0):0;
+const lvStars=lv=>Math.max(lv.best,lvCur(lv));
+const lvDone=lv=>!!(lv.res&&lv.res.every(r=>r.done));
+const topicStars=t=>S.t[t].levels.reduce((s,lv)=>s+lvStars(lv),0)+Object.keys(S.t[t].bonus).length*BONUS_PER;
+const topicMax=t=>LV[t].length*QPL*3+NCHAL[t]*BONUS_PER;
+const topicErr=t=>S.t[t].levels.reduce((s,lv)=>s+lv.errors,0);
+const topicKv=t=>S.t[t].levels.reduce((s,lv)=>s+(lv.kv||0),0);
+const totStars=()=>TOPICS.reduce((s,t)=>s+topicStars(t),0);
+const totMax=()=>TOPICS.reduce((s,t)=>s+topicMax(t),0);
+const totErr=()=>TOPICS.reduce((s,t)=>s+topicErr(t),0);
+const totKv=()=>TOPICS.reduce((s,t)=>s+topicKv(t),0);
+const unlocked=(t,li)=>li===0||lvDone(S.t[t].levels[li-1])||S.t[t].levels[li-1].best>0;
+
+/* ---------- Kopfzeile ---------- */
+let lastTotal=null;
+function renderBar(){
+  const tot=totStars();
+  const tab=(v,cls,label)=>`<button class="tab ${cls} ${S.view===v?'on':''}" onclick="go('${v}')">${label}</button>`;
+  $('bar').innerHTML=`<span class="brand">🍕 Bruch-Trainer</span>
+   <div class="tabs">${tab('home','home','🏠 Start')}${tab('add','add','➕➖ Addieren & Subtrahieren')}${tab('mul','mul','✖️ Multiplizieren')}${tab('div','div','➗ Dividieren')}${tab('res','res',Cloud.active()?'👤 Mein Ergebnis':'💾 Speichern')}</div>
+   <div class="score"><span class="cstat" id="cloudStatus"></span><span class="pill total ${lastTotal!==null&&tot>lastTotal?'pop':''}">⭐ ${tot} / ${totMax()}</span>
+    <span class="pill err" title="Fehler">❌ ${totErr()}</span><span class="pill kv" title="Kürzen vergessen">✂️ ${totKv()}</span></div>`;
+  lastTotal=tot;
+  const tb=$('tbadge'); if(tb&&TOPICS.includes(S.view)) tb.textContent=`⭐ ${topicStars(S.view)} / ${topicMax(S.view)}`;
+  Cloud.paint();
+}
+function go(v){S.view=v;save();render();window.scrollTo({top:0,behavior:'smooth'})}
+function toast(msg,ms){document.querySelectorAll('.toast').forEach(e=>e.remove());const d=document.createElement('div');d.className='toast';d.innerHTML=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||1800)}
+function render(){
+  renderBar(); const m=$('main');
+  if(S.view==='home') m.innerHTML=homeView();
+  else if(S.view==='res') m.innerHTML=resView();
+  else if(TOPICS.includes(S.view)){ m.innerHTML=topicView(S.view); if(S.sub[S.view]==='explore') initExplore(S.view); }
+  else { S.view='home'; m.innerHTML=homeView(); }
+  Cloud.paint();
+}
+
+/* ---------- Start ---------- */
+function homeView(){
+  const card=t=>{const p=Math.round(100*topicStars(t)/topicMax(t));
+    const sub={add:'Gleicher Nenner · verschiedene Nenner · gemischte Zahlen · kürzen',mul:'Bruch · Zahl und Bruch · Bruch',div:'Bruch : Zahl und Bruch : Bruch'}[t];
+    return `<button class="big-choice ${t}" onclick="go('${t}')"><span style="font-size:2.4em">${TICON[t]}</span><span class="t">${TNAME[t]}</span><span class="s">${sub}</span>
+     <span class="prog"><i style="width:${p}%"></i></span><span class="s">⭐ ${topicStars(t)} von ${topicMax(t)} Sternen</span></button>`};
+  const on=Cloud.active(), cfg=Cloud.configured();
+  const who=on?`<div class="note-ok">👤 Angemeldet: <b>${esc(S.name)}</b>${S.cls?' ('+esc(S.cls)+')':''}. Dein Fortschritt wird <b>automatisch gespeichert</b> ☁️ – auf jedem iPad.
+      &nbsp;<button class="btn ghost small-btn" onclick="go('res')">Nicht du? Abmelden</button><br><span class="en">automatisch = automatically</span></div>`
+    :`<div class="grid2" style="max-width:560px">
+    <div><label class="lb">Dein Name</label><input class="txt" id="nm" value="${esc(S.name)}" oninput="S.name=this.value;save()" placeholder="Vorname Nachname"></div>
+    <div><label class="lb">Klasse</label><input class="txt" id="kl" value="${esc(S.cls)}" oninput="S.cls=this.value;save()" placeholder="z.B. 6a"></div></div>`;
+  return `<div class="card"><h1>Bruch-Trainer: Rechnen mit Brüchen</h1>
+   <p>Wähle ein Thema. Du kannst <b>immer</b> oben wechseln. <span class="en">(You can always switch at the top.)</span></p>
+   <p>So geht es: <b>1. Entdecken</b> 🔎 → <b>2. Merksatz ins grüne Heft</b> ✏️ → <b>3. Üben und ⭐ sammeln</b>.</p>${who}</div>
+   <div class="grid3">${card('add')}${card('mul')}${card('div')}</div>
+   <div class="card"><h3>⭐ So bekommst du Sterne</h3>
+    <ul><li>Richtig beim <b>1. Versuch</b>: ⭐⭐⭐</li><li>Richtig beim <b>2. Versuch</b>: ⭐</li><li>Zweimal falsch: keine Sterne. Du siehst dann die Lösung.</li>
+    <li>✂️ <b>Immer vollständig kürzen!</b> Beim Addieren und Subtrahieren gibt es sonst höchstens ⭐⭐.</li>
+    <li>Bonus: Löse die <b>Challenges</b> beim Entdecken (+${BONUS_PER}⭐).</li>
+    ${on||cfg?'<li>Am Ende der Stunde: <b>👤 Mein Ergebnis</b> → <b>🚪 Abmelden</b>.</li>':'<li>Am Ende der Stunde: <b>💾 Speichern</b> → Fortschritt-Datei bei Google Classroom abgeben.</li>'}</ul></div>
+   ${on||cfg?'':`<div class="card"><h3>📂 Weitermachen mit deiner Datei</h3><p>Du hast schon eine Fortschritt-Datei (<b>.bruch</b>)? Lade sie hier – dann geht es genau dort weiter, wo du warst. Auch Dateien von den alten Trainern („addieren und subtrahieren“, „multiplizieren und dividieren“) gehen.</p>
+    <button class="btn" onclick="pickLoad()">📂 Fortschritt-Datei laden</button></div>`}`;
+}
+
+/* ---------- Thema ---------- */
+function topicView(t){
+  const T=S.t[t], sub=S.sub[t];
+  const sb=(k,label,lock)=>`<button class="sub ${sub===k?'on':''} ${lock?'lock':''}" onclick="setSub('${t}','${k}')">${label}</button>`;
+  let h=`<div class="${t}T"><div class="topic-head"><h1>${TICON[t]} ${TNAME[t]}</h1><span class="badge" id="tbadge">⭐ ${topicStars(t)} / ${topicMax(t)}</span>
+   <span class="small">❌ Fehler: ${topicErr(t)}${t==='add'?` &nbsp; ✂️ Kürzen vergessen: ${topicKv(t)}`:''}</span></div>
+   <div class="subnav">${sb('explore','1 🔎 Entdecken')}${sb('heft','2 ✏️ Merksatz ins Heft')}${sb('practice',T.heft?'3 ⭐ Üben':'3 🔒 Üben',!T.heft)}</div>`;
+  if(sub==='explore') h+=exploreView(t); else if(sub==='heft') h+=heftView(t); else h+=T.heft?practiceView(t):heftView(t,true);
+  return h+'</div>';
+}
+function setSub(t,k){S.sub[t]=k;if(k==='practice'&&!S.t[t].heft){toast('✏️ Erst den Merksatz ins Heft schreiben!');S.sub[t]='heft'}save();render();window.scrollTo({top:0,behavior:'smooth'})}
+function exploreView(t){return t==='add'?exploreViewAdd():exploreViewMD(t)}
+function initExplore(t){if(t==='add')initExploreAdd();else initExploreMD(t)}
+function heftView(t,locked){return t==='add'?heftViewAdd(locked):heftViewMD(t,locked)}
+
+/* ---------- Üben ---------- */
+function practiceView(t){
+  const T=S.t[t], L=LV[t], op=S.open[t];
+  const vocab=t==='add'
+    ?`<span><b>Eingabe:</b> oben Zähler, unten Nenner.</span><span>Ganze Zahl? Nenner leer lassen.</span><span>Bei gemischten Zahlen: Feld <b>Ganze</b> benutzen (oder als Bruch eingeben).</span><span><b>±</b> = Vorzeichen</span><span>✂️ <b>Immer vollständig kürzen!</b></span>`
+    :`<span><b>Eingabe:</b> oben der Zähler, unten der Nenner.</span><span>Ganze Zahl? Nenner leer lassen.</span>${L.some(l=>l.neg)?'<span><b>±</b> = Vorzeichen ändern</span>':''}<span>Ergebnis immer <b>vollständig kürzen</b>.</span><span class="en">numerator on top, denominator below</span>`;
+  let h=`<div class="card"><p class="vocab">${vocab}</p><div class="levels">`;
+  L.forEach((lv,li)=>{const st=T.levels[li];const un=unlocked(t,li);
+    const diff='●'.repeat(lv.diff)+'<span style="opacity:.35">'+'●'.repeat(4-lv.diff)+'</span>';
+    h+=`<button class="lvl ${un?'':'lock'} ${lvDone(st)||st.best>0?'done':''} ${op===li?'cur':''}" ${un?`onclick="openLevel('${t}',${li})"`:''}>
+      <span class="n">Level ${li+1} ${un?'':'🔒'} <span class="diff">${diff}</span></span><span class="t">${lv.name}</span>
+      <span class="st">⭐ ${lvStars(st)} / ${QPL*3}${st.errors?` &nbsp;<span class="small">❌ ${st.errors}</span>`:''}${st.kv?` <span class="small">✂️ ${st.kv}</span>`:''}</span></button>`});
+  h+='</div></div>';
+  if(op!==null&&op!==undefined&&T.levels[op]&&T.levels[op].qs) h+=levelView(t,op);
+  else h+=`<div class="card"><p>👆 Wähle ein Level. Beginne mit <b>Level 1</b>. Das nächste Level öffnet sich, wenn du ein Level fertig hast.</p></div>`;
+  return h;
+}
+function openLevel(t,li){S.open[t]=li;const lv=S.t[t].levels[li];if(!lv.qs) genLevel(t,li);save();render();
+  setTimeout(()=>{const e=$('lvltop');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},50)}
+const NEXT={add:'mul',mul:'div',div:'res'};
+function levelView(t,li){
+  const L=LV[t][li], lv=S.t[t].levels[li];
+  let h=`<div class="card" id="lvltop"><div class="topic-head"><h2 style="margin:0">Level ${li+1}: ${L.name}</h2><span class="badge">⭐ ${lvCur(lv)} / ${QPL*3}</span>${lv.best?`<span class="small">Bester Versuch: ⭐ ${lv.best}</span>`:''}</div><p class="small">${L.desc}</p>
+   ${L.mixed?'<p class="small">Du darfst das Ergebnis als <b>gemischte Zahl</b> (Feld „Ganze“) oder als <b>Bruch</b> eingeben.</p>':''}</div>`;
+  lv.qs.forEach((q,qi)=>{h+=qCard(t,li,qi)});
+  if(lvDone(lv)){ const cur=lvCur(lv),nxt=li+1<LV[t].length;
+    const lastBtn=NEXT[t]==='res'?(Cloud.active()?'👤 Mein Ergebnis':'💾 Speichern'):`Weiter zu ${TICON[NEXT[t]]} ${TSHORT[NEXT[t]]}`;
+    h+=`<div class="lvlbanner"><div><b style="font-size:1.2em">🎉 Level geschafft!</b> &nbsp; ⭐ ${cur} / ${QPL*3}</div><div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${cur<QPL*3?`<button class="btn ghost" onclick="retry('${t}',${li})">🔁 Neue Aufgaben (mehr Sterne holen)</button>`:''}
+      ${nxt?`<button class="btn ${t}b" onclick="openLevel('${t}',${li+1})">Nächstes Level →</button>`:`<button class="btn go" onclick="go('${NEXT[t]}')">${lastBtn}</button>`}</div></div>`; }
+  return h;
+}
+function retry(t,li){const lv=S.t[t].levels[li];lv.best=Math.max(lv.best,lvCur(lv));lv.rounds++;genLevel(t,li);save();render();
+  setTimeout(()=>{const e=$('lvltop');if(e)e.scrollIntoView({behavior:'smooth'})},50)}
+function qCard(t,li,qi){
+  const L=LV[t][li], lv=S.t[t].levels[li], q=lv.qs[qi], r=lv.res[qi], key=`${t}-${li}-${qi}`, d=drafts[key]||{};
+  const cls=r.done?(r.stars>0?'ok':'fail'):'';
+  const ent=`onkeydown="if(event.key==='Enter')check('${t}',${li},${qi})"`;
+  let ans='';
+  if(!r.done){
+    const showSign=L.neg&&(t==='add'||q.type!=='int');
+    const sign=showSign?`<button class="sign ${d.neg?'neg':''}" onclick="toggleSign('${key}')" title="Vorzeichen">${d.neg?'−':'±'}</button>`:'';
+    if(q.type==='int') ans=`${sign}<span class="int"><input id="n-${key}" inputmode="numeric" value="${esc(d.n||'')}" oninput="dr('${key}','n',this.value)" ${ent}></span>`;
+    else ans=`${sign}${L.mixed?`<span class="whole"><input id="w-${key}" inputmode="numeric" aria-label="Ganze" value="${esc(d.w||'')}" oninput="dr('${key}','w',this.value)" ${ent}><small>Ganze</small></span>`:''}
+      <span class="fin"><input id="n-${key}" inputmode="numeric" aria-label="Zähler" value="${esc(d.n||'')}" oninput="dr('${key}','n',this.value)" ${ent}><span class="ln"></span>
+      <input id="d-${key}" inputmode="numeric" aria-label="Nenner" value="${esc(d.d||'')}" oninput="dr('${key}','d',this.value)" ${ent}></span>`;
+    ans=`<div class="ans"><b>=</b> ${ans} <span class="unit">${q.unit}</span> <button class="btn ${t}b" onclick="check('${t}',${li},${qi})">Prüfen</button>${r.tries===1?'<span class="small">Noch 1 Versuch</span>':''}${r.kvUsed&&!r.done?'<span class="small">✂️ max. 2 ⭐</span>':''}</div>`;
+  } else ans=`<div class="ans"><b>Deine Antwort:</b> <span style="font-size:1.2em">${Array.isArray(r.given)?F(r.given):givenHTML(r.given)} ${q.unit}</span></div>`;
+  return `<div class="q ${cls}" id="q-${key}"><div class="qh"><span class="qn">Aufgabe ${qi+1}</span>${r.done?starStr(r.stars):`<span class="small">${r.tries?'❌ '+r.tries:''}</span>`}</div>
+    <div class="task ${q.text?'text':''}">${q.text?'':'Berechne: &nbsp;'}${q.q}</div>${ans}
+    ${r.msg?`<div class="fb ${r.kind}">${r.msg}</div>`:''}
+    ${r.done?`<div class="sol"><span class="h">Lösungsweg:</span><br>${q.sol.join('<br>')}</div>`:''}</div>`;
+}
+function dr(k,f,v){(drafts[k]=drafts[k]||{})[f]=v}
+function toggleSign(k){const d=drafts[k]=drafts[k]||{};d.neg=!d.neg;const [t,li,qi]=k.split('-');rerenderQ(t,+li,+qi)}
+function rerenderQ(t,li,qi){const el=$(`q-${t}-${li}-${qi}`);if(el)el.outerHTML=qCard(t,li,qi)}
+function check(t,li,qi){return t==='add'?checkAdd(li,qi):checkMD(t,li,qi)}
+function afterCheck(t,li,qi,lv,r){
+  if(lvDone(lv)) lv.best=Math.max(lv.best,lvCur(lv));
+  save();
+  if(r.done){ const y=window.scrollY; render(); window.scrollTo(0,y); if(r.stars>0) toast(`+${r.stars} ⭐`);
+    const nx=$(`n-${t}-${li}-${qi+1}`);
+    if(nx&&!lvDone(lv)) setTimeout(()=>{const ae=document.activeElement;if(!ae||ae===document.body||ae.tagName==='BUTTON') nx.focus({preventScroll:true})},30);
+  } else { rerenderQ(t,li,qi); renderBar(); }
+}
+/* Prüfen: Addieren & Subtrahieren (gemischte Zahlen, „Kürzen vergessen“ zählt) */
+function checkAdd(li,qi){
+  const t='add', lv=S.t.add.levels[li], q=lv.qs[qi], r=lv.res[qi], key=`${t}-${li}-${qi}`, d=drafts[key]||{};
+  if(r.done) return;
+  const cl=v=>(v||'').trim().replace(/[−–]/g,'-');
+  const ws=cl(d.w), ns=cl(d.n), ds=cl(d.d);
+  const num=s=>/^-?\d+$/.test(s);
+  const warn=m=>{r.msg=m;r.kind='warn';rerenderQ(t,li,qi)};
+  if((ws===''&&ns==='')||(ws!==''&&!num(ws))||(ns!==''&&!num(ns))||(ds!==''&&!num(ds))) return warn('✍️ Bitte gib eine Zahl ein (nur Ziffern).');
+  let neg=!!d.neg, w=ws===''?null:parseInt(ws,10), n=ns===''?null:parseInt(ns,10), dd=(q.type==='int'||ds==='')?1:parseInt(ds,10);
+  if(dd===0) return warn('⚠️ Der Nenner darf nicht 0 sein.');
+  if(w!==null&&w<0){neg=!neg;w=-w} if(n!==null&&n<0){neg=!neg;n=-n} if(dd<0){neg=!neg;dd=-dd}
+  if(w!==null&&n!==null&&dd===1) return warn('⚠️ Gemischte Zahl: Gib auch den Nenner ein.');
+  const s=neg?-1:1; const vn=s*((w||0)*dd+(n||0)), vd=dd;
+  const [an,ad]=q.ans; const eq=(a,b,c,e)=>a*e===b*c;
+  const given={w,n,d:dd,neg};
+  if(eq(vn,vd,an,ad)){
+    let unred='';
+    if(w!==null&&n!==null&&n>=dd) unred=`Der Bruch-Teil ${Fs(n,dd)} ist größer als 1 – mache noch einen <b>Übertrag</b> zu den Ganzen!`;
+    else if(n!==null&&n!==0&&G(n,dd)!==1) unred=`${Fs(n,dd)} kann man noch <b>kürzen</b> (durch ${G(n,dd)})!`;
+    if(unred){
+      if(!r.kvUsed&&r.tries===0){r.kvUsed=true;lv.kv=(lv.kv||0)+1;save();renderBar();}
+      return warn(`✂️ Richtig gerechnet – aber noch nicht fertig! ${unred}<br>Gib das <b>vollständig gekürzte</b> Ergebnis ein.${r.tries===0?' (Jetzt noch max. 2 ⭐)':''}`);
+    }
+    r.stars=r.tries===0?(r.kvUsed?2:3):1; r.done=true; r.given=given;
+    r.msg=r.tries===0?(r.kvUsed?'✅ Richtig und jetzt gekürzt! +2 ⭐':pick(['✅ Super! +3 ⭐','✅ Richtig! +3 ⭐','✅ Klasse! +3 ⭐','✅ Perfekt! +3 ⭐'])):'✅ Jetzt richtig! +1 ⭐';
+    r.kind='ok';
+  } else {
+    r.tries++; lv.errors++;
+    let hint='';
+    for(const x of q.wrong){ if(x.v&&x.v[1]!==0&&eq(vn,vd,x.v[0],x.v[1])&&!eq(x.v[0],x.v[1],an,ad)){hint=x.h;break} }
+    if(!hint&&vn*ad===-vd*an&&an!==0) hint='Achte auf das <b>Vorzeichen</b>! (Plus oder Minus?)';
+    if(!hint) hint=q.hint;
+    const right=`${F(q.ans)}${Math.abs(an)>ad&&ad>1?' = '+mixOf(q.ans):''}`;
+    if(r.tries>=2){ r.done=true; r.stars=0; r.given=given; r.msg=`❌ Leider falsch. ${hint}<br>Richtig ist: <b style="font-size:1.15em">${right} ${q.unit}</b>`; r.kind='bad'; }
+    else { r.msg=`❌ Falsch. ${hint}<br>Versuche es noch einmal!`; r.kind='bad'; }
+  }
+  afterCheck(t,li,qi,lv,r);
+}
+/* Prüfen: Multiplizieren und Dividieren (nicht gekürzt → nochmal, ohne Fehler) */
+function checkMD(t,li,qi){
+  const lv=S.t[t].levels[li], q=lv.qs[qi], r=lv.res[qi], key=`${t}-${li}-${qi}`, d=drafts[key]||{};
+  if(r.done) return;
+  const ns=(d.n||'').trim().replace(/[−–]/g,'-'), ds=(d.d||'').trim().replace(/[−–]/g,'-');
+  if(ns===''||!/^-?\d+$/.test(ns)||(ds!==''&&!/^-?\d+$/.test(ds))){r.msg='✍️ Bitte gib eine Zahl ein (nur Ziffern).';r.kind='warn';rerenderQ(t,li,qi);return}
+  let n=parseInt(ns,10), dd=q.type==='int'||ds===''?1:parseInt(ds,10);
+  if(dd===0){r.msg='⚠️ Der Nenner darf nicht 0 sein.';r.kind='warn';rerenderQ(t,li,qi);return}
+  if(d.neg) n=-n; if(dd<0){n=-n;dd=-dd}
+  const [an,ad]=q.ans;
+  const equal=(a,b,c,e)=>a*e===b*c;
+  if(equal(n,dd,an,ad)){
+    if(G(n,dd)!==1&&n!==0){r.msg=`🟡 Der Wert stimmt – aber <b>kürze vollständig</b>! (${F(n,dd)} kann man noch kürzen.) Kein Fehler – probiere es noch einmal.`;r.kind='warn';rerenderQ(t,li,qi);return}
+    r.stars=r.tries===0?3:1; r.done=true; r.given=[n,dd];
+    r.msg=r.tries===0?pick(['✅ Super! +3 ⭐','✅ Richtig! +3 ⭐','✅ Klasse! +3 ⭐','✅ Perfekt! +3 ⭐']):'✅ Jetzt richtig! +1 ⭐';
+    r.kind='ok';
+  } else {
+    r.tries++; lv.errors++;
+    let hint='';
+    for(const w of q.wrong){ if(w.v&&w.v[1]!==0&&equal(n,dd,w.v[0],w.v[1])&&!equal(w.v[0],w.v[1],an,ad)){hint=w.h;break} }
+    if(!hint&&n*ad===-dd*an&&an!==0) hint='Achte auf das <b>Vorzeichen</b>! (Plus oder Minus?)';
+    if(!hint) hint=q.hint;
+    if(r.tries>=2){ r.done=true; r.stars=0; r.given=[n,dd]; r.msg=`❌ Leider falsch. ${hint}<br>Richtig ist: <b style="font-size:1.15em">${F(q.ans)} ${q.unit}</b>`; r.kind='bad'; }
+    else { r.msg=`❌ Falsch. ${hint} <br>Versuche es noch einmal!`; r.kind='bad'; }
+  }
+  afterCheck(t,li,qi,lv,r);
+}
+
+/* ---------- Ergebnis / Speichern ---------- */
+function resView(){
+  const now=new Date(); const ds=now.toLocaleDateString('de-DE')+' '+now.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+  const tbl=t=>{const T=S.t[t],kv=t==='add';
+    let h=`<table><tr><th>Level</th><th class="c">⭐</th><th class="c">❌ Fehler</th>${kv?'<th class="c">✂️</th>':''}</tr>`;
+    LV[t].forEach((L,li)=>{const lv=T.levels[li];h+=`<tr><td>${li+1}. ${L.name}</td><td class="c">${lvStars(lv)} / ${QPL*3}${lvDone(lv)||lv.best?'':(lv.qs?' <span class="small">(läuft)</span>':'')}</td><td class="c">${lv.errors}</td>${kv?`<td class="c">${lv.kv||0}</td>`:''}</tr>`});
+    h+=`<tr><td>🎯 Challenges (Entdecken)</td><td class="c">${Object.keys(T.bonus).length*BONUS_PER} / ${NCHAL[t]*BONUS_PER}</td><td></td>${kv?'<td></td>':''}</tr>`;
+    h+=`<tr><td>📗 Merksatz im grünen Heft</td><td class="c" colspan="${kv?3:2}">${T.heft?'✅ ja':'❌ noch nicht'}</td></tr>`;
+    return h+`<tr><th>Summe</th><th class="c">${topicStars(t)} / ${topicMax(t)}</th><th class="c">${topicErr(t)}</th>${kv?`<th class="c">${topicKv(t)}</th>`:''}</tr></table>`};
+  const on=Cloud.active(), u=Cloud.user();
+  const top=on?`<div class="card"><h1>👤 Mein Ergebnis</h1>
+    <p>Angemeldet: <b>${esc(S.name)}</b>${S.cls?' ('+esc(S.cls)+')':''} <span class="small">· Benutzername: ${esc(u.u)}</span></p>
+    <p><span class="cstat big" id="cloudStatus2"></span></p>
+    <p>Dein Fortschritt wird <b>automatisch</b> im Internet gespeichert. Du kannst auf jedem iPad weitermachen: einfach anmelden. <span class="en">(automatisch = automatically · anmelden = log in)</span></p>
+    <p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn go" onclick="saveNow()">☁️ Jetzt speichern</button><button class="btn ghost" id="logoutBtn" onclick="doLogout()">🚪 Abmelden</button><span class="small" id="logoutNote"></span></p>
+    <p class="small">Am Ende der Stunde: <b>🚪 Abmelden</b>. Dann kann das nächste Kind das iPad benutzen. <span class="en">(abmelden = log out)</span></p>
+    <details class="small"><summary>Ohne Internet? Als Datei speichern (Notfall)</summary><p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="saveFile()">💾 Fortschritt-Datei speichern</button><button class="btn ghost" onclick="pickLoad()">📂 Datei laden</button></p></details></div>`
+   :`<div class="card"><h1>💾 Mein Ergebnis speichern</h1>
+    <div class="grid2" style="max-width:560px"><div><label class="lb">Name</label><input class="txt" value="${esc(S.name)}" oninput="S.name=this.value;save();$('rName').textContent=this.value||'—'"></div>
+    <div><label class="lb">Klasse</label><input class="txt" value="${esc(S.cls)}" oninput="S.cls=this.value;save();$('rCls').textContent=this.value||'—'"></div></div>
+    <p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn go" onclick="saveFile()">💾 Fortschritt-Datei speichern</button>
+      <button class="btn" onclick="pickLoad()">📂 Datei laden</button><button class="btn ghost" onclick="resetAll()">🗑️ Alles zurücksetzen</button></p>
+    <p class="small">Die Datei enthält alle deine Sterne und Aufgaben. Mit „📂 Datei laden“ machst du später genau hier weiter.<br>
+    Gib die Datei bei <b>Google Classroom</b> ab. <span class="en">Save the file and hand it in on Google Classroom.</span>${S.lastSaved?`<br>Zuletzt gespeichert: ${new Date(S.lastSaved).toLocaleString('de-DE')}`:''}</p></div>`;
+  return top+`<div id="resultCard">
+    <div class="rhead"><div><div style="font-weight:800;font-size:1.25em">Bruch-Trainer: Rechnen mit Brüchen</div>
+      <div>Name: <b id="rName">${esc(S.name)||'—'}</b> &nbsp; Klasse: <b id="rCls">${esc(S.cls)||'—'}</b></div><div class="small">${ds}</div></div>
+      <div style="text-align:right"><div class="bigstar">⭐ ${totStars()} / ${totMax()}</div><div>❌ Fehler gesamt: <b>${totErr()}</b> &nbsp; ✂️ Kürzen vergessen: <b>${totKv()}</b></div></div></div>
+    <h3 style="color:var(--add);margin-top:14px">➕➖ Addieren & Subtrahieren</h3>${tbl('add')}
+    <h3 style="color:var(--mul)">✖️ Multiplizieren</h3>${tbl('mul')}
+    <h3 style="color:var(--div)">➗ Dividieren</h3>${tbl('div')}</div>`;
+}
+async function saveNow(){toast('⏳ Speichert …',1200);toast((await Cloud.now())?'☁️ Alles ist online gespeichert.':'⚠️ Noch nicht gespeichert (kein Internet?). Es wird später automatisch gespeichert.',4000)}
+let logoutArm=false;
+async function doLogout(){const b=$('logoutBtn'),n=$('logoutNote');if(b)b.disabled=true;if(n)n.textContent='⏳ …';
+  const ok=await Cloud.logout(logoutArm);
+  if(ok){logoutArm=false;return;}
+  if(b)b.disabled=false;logoutArm=true;
+  if(n)n.textContent='⚠️ Noch nicht gespeichert (kein Internet?). Warte kurz – oder tippe noch einmal auf „Abmelden“. Dann geht Ungespeichertes verloren.';}
+
+/* ---------- Speicherdatei ---------- */
+function summaryOf(){
+  const tp=t=>({stars:topicStars(t),max:topicMax(t),errors:topicErr(t),kv:topicKv(t),heft:!!S.t[t].heft,bonus:Object.keys(S.t[t].bonus).length*BONUS_PER,
+    levels:S.t[t].levels.map((l,i)=>({name:LV[t][i].name,stars:lvStars(l),errors:l.errors,kv:l.kv||0,done:lvDone(l)||l.best>0}))});
+  const add=tp('add'),mul=tp('mul'),div=tp('div');
+  return {name:S.name.trim(),cls:S.cls.trim(),uid:S.uid,stars:totStars(),max:totMax(),errors:totErr(),kv:totKv(),add,mul,div};
+}
+const pad2=n=>String(n).padStart(2,'0');
+function fileName(sum,d){
+  const nm=(sum.name||'ohne_Name').replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_').slice(0,40);
+  return `${nm}_${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}_${pad2(d.getHours())}-${pad2(d.getMinutes())}_${sum.stars}Sterne_${sum.errors}Fehler.bruch`;
+}
+function saveFile(){
+  if(!S.name.trim()){toast('✍️ Bitte zuerst deinen Namen eintragen!');const i=document.querySelector('#main input.txt');if(i)i.focus();return}
+  const now=new Date(); S.lastSaved=now.toISOString(); save();
+  const sum=summaryOf(); const txt=encodeSave({app:'bruchtrainer-alle',v:1,saved:now.toISOString(),summary:sum,state:packState(false)}); const fn=fileName(sum,now);
+  const blob=new Blob([txt],{type:'application/octet-stream'}); const url=URL.createObjectURL(blob);
+  let shareBtn='';try{if(navigator.canShare&&navigator.canShare({files:[new File([blob],fn,{type:'application/octet-stream'})]})) shareBtn=`<button class="btn" onclick="shareFile()">📤 Teilen (z.B. Classroom / Drive)</button>`}catch(e){}
+  window._lastFile={blob,fn};
+  $('modalRoot').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="in"><h3>💾 Deine Fortschritt-Datei</h3><p>Dateiname:<br><b style="word-break:break-all">${esc(fn)}</b></p>
+    <p style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn go" style="text-decoration:none;display:inline-block" href="${url}" download="${esc(fn)}">⬇️ Herunterladen</a>${shareBtn}<button class="btn ghost" onclick="closeModal()">Schließen</button></p>
+    <p class="small">iPad: Nach „Herunterladen“ findest du die Datei in der App <b>Dateien</b> → <b>Downloads</b>. Gib sie bei Google Classroom ab.<br>Ändere die Datei nicht – sonst kann sie nicht mehr geladen werden.</p></div></div>`;
+  renderBar();
+}
+async function shareFile(){const f=window._lastFile;if(!f)return;try{await navigator.share({files:[new File([f.blob],f.fn,{type:'application/octet-stream'})],title:f.fn})}catch(e){}}
+function closeModal(){$('modalRoot').innerHTML=''}
+function pickLoad(){const inp=document.createElement('input');inp.type='file';inp.onchange=()=>{const f=inp.files[0];if(f)loadFile(f)};inp.click()}
+function loadFile(f){
+  const rd=new FileReader();
+  rd.onload=()=>{let p;
+    try{p=decodeSave(rd.result)}catch(e){toast(e.code==='format'?'⚠️ Das ist keine Bruch-Trainer-Datei.':'⚠️ Die Datei wurde verändert oder ist kaputt.',3500);return}
+    const nm=p&&p.summary?p.summary.name:'',st=p&&p.summary?p.summary.stars:0;
+    let neu=null;
+    if(p&&p.app==='bruchtrainer-alle'&&p.state&&p.state.t){
+      if(totStars()>0&&!confirm(`Datei von „${nm}“ laden (⭐ ${st})?\nDein aktueller Stand auf diesem Gerät (⭐ ${totStars()}) wird ersetzt.`)) return;
+      neu=normalize(Object.assign({},p.state,{view:'home'}));
+    } else if(p&&p.app==='bruchtrainer-addsub'&&p.state&&p.state.T){
+      if(topicStars('add')>0&&!confirm(`Datei von „${nm}“ laden (⭐ ${st})?\nDein Stand bei „Addieren & Subtrahieren“ (⭐ ${topicStars('add')}) wird ersetzt. Die anderen Themen bleiben.`)) return;
+      const o=packState(false); o.t.add=p.state.T; o.ex=Object.assign(o.ex,p.state.ex||{}); if(!o.name)o.name=p.state.name||''; if(!o.cls)o.cls=p.state.cls||''; neu=normalize(o);
+    } else if(p&&p.app==='bruchtrainer-muldiv'&&p.state&&p.state.t){
+      const cur=topicStars('mul')+topicStars('div');
+      if(cur>0&&!confirm(`Datei von „${nm}“ laden (⭐ ${st})?\nDein Stand bei „Multiplizieren“ und „Dividieren“ (⭐ ${cur}) wird ersetzt. „Addieren & Subtrahieren“ bleibt.`)) return;
+      const o=packState(false); o.t.mul=p.state.t.mul; o.t.div=p.state.t.div; o.ex=Object.assign(o.ex,p.state.ex||{}); if(!o.name)o.name=p.state.name||''; if(!o.cls)o.cls=p.state.cls||''; neu=normalize(o);
+    } else { toast('⚠️ Diese Datei passt nicht zu diesem Trainer.',3500); return; }
+    if(Cloud.active()){neu.name=S.name;neu.cls=S.cls;}
+    S=neu; for(const k in drafts) delete drafts[k];
+    save(); render(); toast(`📂 Geladen: ${esc(nm)} – ⭐ ${st}`,3000);
+  };
+  rd.readAsText(f);
+}
+function resetAll(){if(!confirm('Wirklich alles löschen? Alle Sterne sind dann weg.'))return;
+  const n=S.name,c=S.cls; S=defaultS(); S.name=n; S.cls=c; for(const k in drafts)delete drafts[k]; save(); render()}
+
+/* ---------- Online speichern: Anbindung ---------- */
+function cloudSummary(){
+  const tasks={};
+  TOPICS.forEach(t=>S.t[t].levels.forEach((lv,li)=>{
+    const done=(lvDone(lv)||lv.best>0)?QPL:(lv.res?lv.res.filter(r=>r.done).length:0);
+    tasks[t+(li+1)]=[lvStars(lv),QPL*3,lv.errors,done,QPL,TICON[t]+' '+(li+1),TSHORT[t]+' – Level '+(li+1)+': '+LV[t][li].name];
+  }));
+  const ids=Object.keys(tasks);
+  const heft=TOPICS.map(t=>TICON[t]+(S.t[t].heft?' ✓':' –')).join('  ');
+  return {stars:totStars(),max:totMax(),err:totErr(),done:ids.filter(i=>tasks[i][3]>=QPL).length,n:ids.length,tasks,
+    labels:{sterne:'⭐ Sterne',max:'⭐ max.',fehler:'❌ Fehler',erledigt:'Level fertig'},
+    extra:{add:['➕➖ Sterne',topicStars('add')+' / '+topicMax('add')],mul:['✖️ Sterne',topicStars('mul')+' / '+topicMax('mul')],div:['➗ Sterne',topicStars('div')+' / '+topicMax('div')],
+      kv:['✂️ Kürzen vergessen',String(totKv())],heft:['📗 Merksatz im Heft',heft],
+      bonus:['🎯 Challenges',TOPICS.reduce((s,t)=>s+Object.keys(S.t[t].bonus).length,0)+' / '+TOPICS.reduce((s,t)=>s+NCHAL[t],0)]}};
+}
+Cloud.init({
+  app:APP_ID,
+  titel:'Bruch-Trainer (Brüche rechnen)',
+  getState:()=>packState(true),
+  hasProgress:()=>totStars()>0||totErr()>0,
+  setState:st=>{
+    const ui={view:S.view,sub:S.sub,open:S.open,ex:S.ex,uid:S.uid};
+    S=st?normalize(Object.assign({},st,ui,{name:S.name,cls:S.cls})):Object.assign(defaultS(),{view:'home'});
+    for(const k in drafts) delete drafts[k];
+    persistLocal(); render();
+  },
+  getSummary:cloudSummary,
+  onLogin:info=>{S.name=info.voll||info.name||info.u;S.cls=info.klasse||S.cls;persistLocal();render();setTimeout(()=>Cloud.changed(),0);}
+});
+render();
+
+</script>
+</body>
+</html>
