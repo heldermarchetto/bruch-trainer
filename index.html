@@ -201,6 +201,65 @@ details summary{cursor:pointer;margin-top:8px}
 <header><div class="bar" id="bar"></div></header>
 <main id="main"></main>
 <div id="modalRoot"></div>
+
+<script>
+/* =====================================================================
+   👩‍🏫 LEHRKRAFT-MODUS: Wer mit einem Zugang der Klasse „LK“ angemeldet ist,
+   – bekommt keine 👀-Warnung beim Verlassen der Seite (und es wird nichts gezählt),
+   – kann alle Teile der Seite öffnen (auch Tests und gesperrte Schritte),
+   – sieht bei jeder Aufgabe die richtige Lösung (lila Kasten).
+   ===================================================================== */
+const LK = (function () {
+  const RE = /(^|[^a-z0-9])lk([^a-z0-9]|$)/i;
+  let on = false, wrapped = false;
+  const items = [];
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function wrapAway() {
+    if (wrapped) return; wrapped = true;
+    ['awayStart', 'awayEnd', 'awayAlarm'].forEach(n => {
+      try { const f = window[n]; if (typeof f === 'function') window[n] = function () { if (on) return; return f.apply(this, arguments); }; } catch (e) { }
+    });
+  }
+  function paintOne(x) {
+    let d = null; for (const c of x.el.children) if (c.classList && c.classList.contains('lksol')) d = c;
+    if (!on) { if (d) d.remove(); return; }
+    let t = ''; try { t = x.txt(); } catch (e) { t = ''; }
+    if (t == null || t === '') { if (d) d.remove(); return; }
+    if (!d) { d = document.createElement('div'); d.className = 'lksol'; x.el.appendChild(d); }
+    d.innerHTML = '👩‍🏫 <b>Lösung:</b> ' + (x.html ? t : escH(t));
+  }
+  function paint() { for (let i = items.length - 1; i >= 0; i--) { if (!items[i].el.isConnected) { items.splice(i, 1); continue; } paintOne(items[i]); } }
+  /** el: Element der Aufgabe · txt(): Lösungstext · html: true, wenn txt() HTML liefert */
+  function reg(el, txt, html) { if (!el) return; const x = { el, txt, html: !!html }; items.push(x); if (on) paintOne(x); }
+  function banner() {
+    let b = document.getElementById('lkBanner');
+    if (!on) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'lkBanner'; b.title = 'Lehrkraft-Modus: Lösungen sichtbar · alles freigeschaltet · keine 👀-Meldung'; b.textContent = '👩‍🏫 Lehrkraft-Modus'; b.onclick = () => b.classList.toggle('lk-open'); document.body.appendChild(b); }
+  }
+  function check() {
+    wrapAway();
+    let u = null; try { u = (typeof Cloud !== 'undefined' && Cloud.active && Cloud.active()) ? Cloud.user() : null; } catch (e) { }
+    const v = !!(u && RE.test(String(u.klasse || '')));
+    if (v === on) return;
+    on = v; document.body.classList.toggle('lk-mode', on); banner();
+    try { const ao = document.getElementById('awayOv'); if (on && ao) ao.remove(); } catch (e) { }
+    try { if (typeof window.LK_ON_CHANGE === 'function') window.LK_ON_CHANGE(on); } catch (e) { }
+    paint();
+  }
+  function boot() {
+    const st = document.createElement('style');
+    st.textContent = `.lksol{margin:8px 0 2px;background:#f3e8ff;border:2px dashed #7c3aed;border-radius:10px;padding:6px 10px;color:#4c1d95;font-size:.95em;line-height:1.45}
+#lkBanner{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:8600;background:#7c3aed;color:#fff;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;font-family:inherit}
+#lkBanner.lk-open::after{content:' · Lösungen sichtbar · alles frei · keine 👀-Meldung'}
+@media print{.lksol,#lkBanner{display:none!important}}`;
+    document.head.appendChild(st);
+    check(); setInterval(check, 1000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
+  return { on: () => on, reg, paint, check };
+})();
+
+</script>
 <script>
 /* =========================================================
    Bruch-Trainer: Addieren, Subtrahieren, Multiplizieren, Dividieren
@@ -1260,7 +1319,7 @@ const totStars=()=>TOPICS.reduce((s,t)=>s+topicStars(t),0);
 const totMax=()=>TOPICS.reduce((s,t)=>s+topicMax(t),0);
 const totErr=()=>TOPICS.reduce((s,t)=>s+topicErr(t),0);
 const totKv=()=>TOPICS.reduce((s,t)=>s+topicKv(t),0);
-const unlocked=(t,li)=>li===0||lvDone(S.t[t].levels[li-1])||S.t[t].levels[li-1].best>0;
+const unlocked=(t,li)=>LK.on()||li===0||lvDone(S.t[t].levels[li-1])||S.t[t].levels[li-1].best>0;
 
 /* ---------- Kopfzeile ---------- */
 let lastTotal=null;
@@ -1275,6 +1334,7 @@ function renderBar(){
   const tb=$('tbadge'); if(tb&&TOPICS.includes(S.view)) tb.textContent=`⭐ ${topicStars(S.view)} / ${topicMax(S.view)}`;
   Cloud.paint();
 }
+window.LK_ON_CHANGE=()=>{try{render();}catch(e){}};
 function go(v){S.view=v;save();render();window.scrollTo({top:0,behavior:'smooth'})}
 function toast(msg,ms){document.querySelectorAll('.toast').forEach(e=>e.remove());const d=document.createElement('div');d.className='toast';d.innerHTML=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||1800)}
 function render(){
@@ -1317,11 +1377,11 @@ function topicView(t){
   const sb=(k,label,lock)=>`<button class="sub ${sub===k?'on':''} ${lock?'lock':''}" onclick="setSub('${t}','${k}')">${label}</button>`;
   let h=`<div class="${t}T"><div class="topic-head"><h1>${TICON[t]} ${TNAME[t]}</h1><span class="badge" id="tbadge">⭐ ${topicStars(t)} / ${topicMax(t)}</span>
    <span class="small">❌ Fehler: ${topicErr(t)}${t==='add'?` &nbsp; ✂️ Kürzen vergessen: ${topicKv(t)}`:''}</span></div>
-   <div class="subnav">${sb('explore','1 🔎 Entdecken')}${sb('heft','2 ✏️ Merksatz ins Heft')}${sb('practice',T.heft?'3 ⭐ Üben':'3 🔒 Üben',!T.heft)}</div>`;
-  if(sub==='explore') h+=exploreView(t); else if(sub==='heft') h+=heftView(t); else h+=T.heft?practiceView(t):heftView(t,true);
+   <div class="subnav">${sb('explore','1 🔎 Entdecken')}${sb('heft','2 ✏️ Merksatz ins Heft')}${sb('practice',(T.heft||LK.on())?'3 ⭐ Üben':'3 🔒 Üben',!(T.heft||LK.on()))}</div>`;
+  if(sub==='explore') h+=exploreView(t); else if(sub==='heft') h+=heftView(t); else h+=(T.heft||LK.on())?practiceView(t):heftView(t,true);
   return h+'</div>';
 }
-function setSub(t,k){S.sub[t]=k;if(k==='practice'&&!S.t[t].heft){toast('✏️ Erst den Merksatz ins Heft schreiben!');S.sub[t]='heft'}save();render();window.scrollTo({top:0,behavior:'smooth'})}
+function setSub(t,k){S.sub[t]=k;if(k==='practice'&&!S.t[t].heft&&!LK.on()){toast('✏️ Erst den Merksatz ins Heft schreiben!');S.sub[t]='heft'}save();render();window.scrollTo({top:0,behavior:'smooth'})}
 function exploreView(t){return t==='add'?exploreViewAdd():exploreViewMD(t)}
 function initExplore(t){if(t==='add')initExploreAdd();else initExploreMD(t)}
 function heftView(t,locked){return t==='add'?heftViewAdd(locked):heftViewMD(t,locked)}
@@ -1377,7 +1437,7 @@ function qCard(t,li,qi){
   return `<div class="q ${cls}" id="q-${key}"><div class="qh"><span class="qn">Aufgabe ${qi+1}</span>${r.done?starStr(r.stars):`<span class="small">${r.tries?'❌ '+r.tries:''}</span>`}</div>
     <div class="task ${q.text?'text':''}">${q.text?'':'Berechne: &nbsp;'}${q.q}</div>${ans}
     ${r.msg?`<div class="fb ${r.kind}">${r.msg}</div>`:''}
-    ${r.done?`<div class="sol"><span class="h">Lösungsweg:</span><br>${q.sol.join('<br>')}</div>`:''}</div>`;
+    ${r.done?`<div class="sol"><span class="h">Lösungsweg:</span><br>${q.sol.join('<br>')}</div>`:''}${(!r.done&&LK.on())?`<div class="lksol">👩‍🏫 <b>Lösung:</b> ${F(q.ans)} ${q.unit}${q.sol&&q.sol.length?'<br>'+q.sol.join('<br>'):''}</div>`:''}</div>`;
 }
 function dr(k,f,v){(drafts[k]=drafts[k]||{})[f]=v}
 function toggleSign(k){const d=drafts[k]=drafts[k]||{};d.neg=!d.neg;const [t,li,qi]=k.split('-');rerenderQ(t,+li,+qi)}
