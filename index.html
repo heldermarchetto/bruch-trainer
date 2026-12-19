@@ -1620,7 +1620,9 @@ function cloudSummary(){
   }));
   const ids=Object.keys(tasks);
   const heft=TOPICS.map(t=>TICON[t]+(S.t[t].heft?' ✓':' –')).join('  ');
-  return {stars:totStars(),max:totMax(),err:totErr(),done:ids.filter(i=>tasks[i][3]>=QPL).length,n:ids.length,tasks,
+  const kap=[];TOPICS.forEach(t=>{const L=S.t[t].levels;for(let i=0;i<L.length;i+=3){const g=L.slice(i,i+3);   // 🎮 Spielpause: 3 Level fertig, ≥ 80 % der Sterne
+    kap.push({id:t+(i+1),name:TSHORT[t]+' Level '+(i+1)+(g.length>1?'–'+(i+g.length):''),s:g.reduce((a,lv)=>a+lvStars(lv),0),max:g.length*QPL*3,test:g.every(lv=>lvDone(lv)||lv.best>0)?100:0});}});
+  return {stars:totStars(),max:totMax(),err:totErr(),done:ids.filter(i=>tasks[i][3]>=QPL).length,n:ids.length,tasks,kap,
     labels:{sterne:'⭐ Sterne',max:'⭐ max.',fehler:'❌ Fehler',erledigt:'Level fertig'},
     extra:{add:['➕➖ Sterne',topicStars('add')+' / '+topicMax('add')],mul:['✖️ Sterne',topicStars('mul')+' / '+topicMax('mul')],div:['➗ Sterne',topicStars('div')+' / '+topicMax('div')],
       kv:['✂️ Kürzen vergessen',String(totKv())],heft:['📗 Merksatz im Heft',heft],
@@ -2554,7 +2556,7 @@ body.tx-on{overflow:hidden}
   }
   function spielMalen() {
     var b = document.getElementById('gsSpiel'); if (!b) return;
-    var d = spiel.d, l = jsonLS('fs-login') || {}, test = document.body.classList.contains('testing') || !!document.querySelector('.tk-ov,#prOv,.pr-ov');
+    var d = spiel.d, l = spielLogin() || {}, test = document.body.classList.contains('testing') || !!document.querySelector('.tk-ov,#prOv,.pr-ov');
     var rest = d ? (d.test ? 0 : d.rest || 0) : 0, neuT = d && d.ziele && d.ziele.length ? d.ziele[0].t : 0, gesehen = Number(jsonLS('sp-gesehen-' + l.u) || 0);
     var t = rest >= 10 ? '🎮 ' + Math.floor(rest / 60) + ':' + ('0' + Math.round(rest % 60)).slice(-2) : '🎮 Spielpause';
     if (neuT > gesehen && rest >= 10) t = '🎮 Neu: Spielzeit verdient!';
@@ -2563,15 +2565,18 @@ body.tx-on{overflow:hidden}
     b.classList.toggle('an', rest >= 10); b.classList.toggle('neu', neuT > gesehen && rest >= 10);
     b.title = 'Spielpause: ' + (rest >= 10 ? 'Guthaben ' + Math.round(rest / 60) + ' min' : 'noch kein Guthaben');
   }
+  function spielLogin() {   // Lernseiten mit Cloud-Baustein: fs-login · ältere Stationen-Seiten: ST.user
+    try { if (cloudOk() && Cloud.active()) { var f = jsonLS('fs-login'); if (f && f.u && f.p) return { u: f.u, p: f.p }; } } catch (e) { }
+    try { if (typeof ST !== 'undefined' && ST && ST.user && ST.user.u && ST.user.pin) return { u: ST.user.u, p: ST.user.pin }; } catch (e) { }
+    return null;
+  }
   function spielKnopf(R) {
-    if (!cloudOk()) return;
-    var on = false; try { on = !!Cloud.active(); } catch (e) { }
-    var l = jsonLS('fs-login'), sid = serverId(), b = document.getElementById('gsSpiel');
+    var l = spielLogin(), on = !!l, sid = serverId(), b = document.getElementById('gsSpiel');
     if (!on || !l || !l.u || !sid) { if (b) b.hidden = true; return; }
     if (!b || b.parentElement !== R) {
       if (b) b.remove();
       b = document.createElement('button'); b.id = 'gsSpiel'; b.type = 'button'; b.className = 'gs-el gs-spiel'; b.hidden = true;
-      b.onclick = function () { location.href = 'https://heldermarchetto.github.io/Overview/spielpause/?s=' + encodeURIComponent(serverId()) + '&von=' + encodeURIComponent(location.href.split('#')[0]); };
+      b.onclick = function () { try { var x = spielLogin(); if (x) sessionStorage.setItem('sp-login', JSON.stringify({ u: x.u, p: x.p, s: serverId() })); } catch (e) { } location.href = 'https://heldermarchetto.github.io/Overview/spielpause/?s=' + encodeURIComponent(serverId()) + '&von=' + encodeURIComponent(location.href.split('#')[0]); };
       R.appendChild(b);
     }
     spielHolen(l, sid); spielMalen();
